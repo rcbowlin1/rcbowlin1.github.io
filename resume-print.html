@@ -9,28 +9,23 @@
   @page { size: Letter; margin: 0.5in 0.62in; }
   * { box-sizing: border-box; }
   body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: #232323; font-size: 10pt; line-height: 1.4; margin: 0; }
-
   .name { font-size: 23pt; font-weight: 800; letter-spacing: -0.02em; color: #0f5c4e; margin: 0; }
+  .target { font-size: 10pt; font-weight: 700; color: #0f5c4e; margin: 2pt 0 0; letter-spacing: 0.02em; }
   .contact { font-size: 9pt; color: #555; margin: 4pt 0 0; }
   .contact a { color: #0f5c4e; text-decoration: none; }
   .rule { height: 2px; background: #0f5c4e; border: 0; margin: 9pt 0 11pt; }
-
   .summary { margin: 0 0 9pt; }
-  .skills { font-size: 8.8pt; color: #333; margin: 0; line-height: 1.5; }
+  .skills { font-size: 8.8pt; color: #333; margin: 0 0 4pt; line-height: 1.5; }
   .skills .lbl { font-weight: 700; color: #0f5c4e; text-transform: uppercase; letter-spacing: 0.06em; }
-
   h2 { font-size: 10pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: #0f5c4e;
        margin: 14pt 0 7pt; padding-bottom: 3pt; border-bottom: 1px solid #cdd8d4; }
-
-  .job { display: flex; justify-content: space-between; align-items: baseline; margin-top: 9pt; }
+  .job { display: flex; justify-content: space-between; align-items: baseline; margin-top: 9pt; break-after: avoid; }
   .job .co { font-weight: 700; font-size: 10.5pt; }
   .job .loc { color: #666; font-size: 9pt; }
-
-  .role { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4pt; }
+  .role { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4pt; break-after: avoid; break-inside: avoid; }
   .role .rt { font-weight: 600; }
   .role .dt { color: #666; font-size: 9pt; font-style: italic; white-space: nowrap; padding-left: 14pt; }
   .prog { color: #777; font-size: 8.6pt; font-style: italic; margin: 1pt 0 0; }
-
   ul { margin: 3pt 0 5pt; padding-left: 15pt; }
   li { margin-bottom: 2.6pt; }
   .edu { margin: 2pt 0 0; line-height: 1.6; }
@@ -38,12 +33,14 @@
 </head>
 <body>
   <p class="name">Ryan C. Bowlin</p>
-  <p class="contact"><a href="mailto:rcbowlin1@gmail.com">rcbowlin1@gmail.com</a> &nbsp;·&nbsp; <a href="https://www.linkedin.com/in/ryan-bowlin">LinkedIn</a> &nbsp;·&nbsp; <a href="https://github.com/rcbowlin1">GitHub</a> &nbsp;·&nbsp; <a href="https://ryancbowlin.com">Website</a> &nbsp;·&nbsp; Sunnyvale, CA</p>
+  <p class="target">Product Manager &middot; Applied AI</p>
+  <p class="contact"><a href="mailto:rcbowlin1@gmail.com">rcbowlin1@gmail.com</a> &nbsp;&middot;&nbsp; <a href="https://www.linkedin.com/in/ryan-bowlin">LinkedIn</a> &nbsp;&middot;&nbsp; <a href="https://github.com/rcbowlin1">GitHub</a> &nbsp;&middot;&nbsp; <a href="https://ryancbowlin.com">ryancbowlin.com</a> &nbsp;&middot;&nbsp; Sunnyvale, CA</p>
   <hr class="rule" />
 
-  <p class="summary">12+ years behind the strategic shifts and big bets companies make: $1B+ in investment proposals shaped and funded at Amazon, executive recommendations that drive decisions, and ambiguous problems solved across industries. Now building AI workflows that save time on the work where accuracy matters most.</p>
+  <p class="summary">Over 12 years turning ambiguous, high-stakes problems into decisions leaders bet on, including $1B+ in investments shaped and funded at Amazon. Now building and deploying AI products that work where accuracy matters most.</p>
 
-  <p class="skills"><span class="lbl">Skills</span> &nbsp; LLM orchestration &middot; MCP &middot; AI evaluation &middot; Claude &amp; Claude Code &middot; Python &middot; SQL &middot; Power BI &middot; PRDs, BRDs &amp; PR/FAQs &middot; 0-to-1 product &amp; GTM &middot; pricing &amp; elasticity modeling &middot; client &amp; stakeholder management &middot; change management</p>
+  <p class="skills"><span class="lbl">Strengths</span> &nbsp; 0-to-1 product &amp; GTM &middot; applied AI, LLM &amp; RAG systems &middot; AI evaluation &middot; agentic &amp; MCP-based workflows &middot; client &amp; stakeholder delivery &middot; Python &amp; SQL &middot; executive communication</p>
+  <p class="skills"><span class="lbl">Builds</span> &nbsp; agent evals &middot; RAG-vs-code routing &middot; MCP server &nbsp;&middot;&nbsp; ryancbowlin.com</p>
 
   <h2>Experience</h2>
 
@@ -51,52 +48,45 @@
 
   <div class="role"><span class="rt">Senior Product Manager</span><span class="dt">Jan 2025 &ndash; Present</span></div>
   <ul>
-    <li><strong>Built and run, with one engineer, an AI pipeline for customer-facing product fact sheets.</strong> It's LLM-orchestrated and deterministic, so code computes every number from assured data and a fail-closed QA gate blocks bad output. All 28 sheets in 2026 cleared legal, PR, and GTM review with zero corrections.</li>
-    <li><strong>Built continuous feedback loops into the evals that gate every release</strong>, about two dozen automated checks on numbers, claims, translations, and final files. Early test runs produced wrong values, so every gap we find becomes a new check, and no errors have reached published materials.</li>
-    <li><strong>Cut production time 51% and the budget by over 90%</strong>, juggling stakeholder requests across 14 programs through the peak fall launch with no temp staff and no $110K-a-year design contract. Built it for 14 marketplaces and 32 locales, then launched in US English and Spanish first to prove quality.</li>
-    <li><strong>Wrote the business case, requirements, and roadmap</strong> for the AI platform and its follow-on products, starting from working prototypes and covering workflows, edge cases, and evaluation criteria. Grounded the plan in customer research and field input, winning SVP support through annual planning.</li>
-    <li><strong>Led customer interviews to define ground truth for a manual, accuracy-critical certification process</strong>, then recommended and scoped the AI product to automate it, saving about 750 hours a year.</li>
+    <li><strong>Architected and operated a deterministic, LLM-orchestrated AI pipeline</strong> with one engineer, shipping customer-facing reporting at 100% accuracy, aligning with Legal, PR, GTM, and Research teams.</li>
+    <li><strong>Engineered a fail-closed QA gate and evaluation loop</strong>, with ~24 automated checks across calculations, claims, translations, and final files, preventing data errors from reaching production.</li>
+    <li><strong>Scoped requirements for an agentic AI workflow</strong> to automate a manual, accuracy-critical certification process, defining ground truth through customer interviews; projected to redeploy ~1,300 hours annually.</li>
+    <li><strong>Specified the evaluation approach and test cases</strong> for the agents, benchmarking each against replayed past programs with a cap on how often a reviewer must correct it before go-live.</li>
+    <li><strong>Authored the multi-year roadmap, business case, and requirements</strong> for the AI platform and its follow-on products; secured SVP alignment through annual planning.</li>
   </ul>
 
   <div class="role"><span class="rt">Product Manager, Finance (New Product Innovation)</span><span class="dt">Oct 2022 &ndash; Jan 2025</span></div>
   <ul>
-    <li><strong>Shaped $1B+ in new-business investment decisions</strong> across 5 product lines and 15+ businesses, from indoor farming to an EV charging network to home energy management systems. With no playbook, worked out how each idea could become a business worth building; two reached CEO-level review.</li>
-    <li><strong>Led a team of five, with one direct report, and governed a $300MM+ annual R&amp;D budget</strong> across hardware, software, operations, and go-to-market through annual and long-range planning.</li>
-    <li><strong>My revenue-share structure was adopted in a $300MM+ co-development deal.</strong> Owned the business model and cost structure, and re-ran the numbers through several rounds of redlines.</li>
+    <li><strong>Drove $1B+ in 0-to-1 investment decisions</strong> across 5 product lines and 15+ new businesses (indoor farming, EV charging, home energy); built finance and demand models leveraging activation, install-base, and churn-rate proxies; advanced two to CEO-level review.</li>
+    <li><strong>Partnered with FinTech and engineering to build financial reporting tooling</strong>, shaping requirements and supporting UAT; automated monthly reporting across owned product lines.</li>
   </ul>
 
   <div class="role"><span class="rt">Senior Product Analyst, Finance</span><span class="dt">June 2020 &ndash; Oct 2022</span></div>
   <ul>
-    <li><strong>Shipped 3 consumer-electronics products with a ~20-person team</strong> as finance and GTM partner to Build It, a CEO-sponsored test of how lean a hardware team can be. Co-defined the business, weighed features against customer needs, and built the demand and business models.</li>
-    <li><strong>Saved $25MM+ in import duties</strong> by moving final assembly from China to Vietnam ahead of regulatory change, a first for a new-device program at Amazon. Came in with no operations background.</li>
-    <li><strong>Raised Halo Rise's launch price 15%</strong> by leading the pricing analysis and getting SVP sign-off.</li>
-    <li><strong>Co-wrote the PR/FAQ for Echo's custom silicon</strong> (AZ3 and AZ3 Pro) and modeled which devices would use it, at what volumes and cost.</li>
+    <li><strong>Partnered as finance and GTM lead to &ldquo;Build It&rdquo;</strong>, a CEO-sponsored lean-hardware team that shipped 3 products; built the demand and business models behind the launches.</li>
+    <li><strong>Led Halo Rise launch pricing to a 15% increase</strong> with SVP sign-off, and saved $25MM+ in import duties by moving final assembly from China to Vietnam.</li>
   </ul>
 
   <div class="job"><span class="co">Heineken USA</span><span class="loc">White Plains, NY &middot; Sept 2018 &ndash; June 2020</span></div>
   <div class="role"><span class="rt">Senior Strategy Manager, Revenue Management</span><span class="dt">Sept 2018 &ndash; June 2020</span></div>
-  <p class="prog">Advanced from Strategy Manager</p>
   <ul>
-    <li><strong>Grew organic sales ~$30MM</strong> by reworking pricing and promotions for Heineken, Dos Equis, and Tecate with distributors nationwide, reporting to the CFO.</li>
-    <li><strong>Built and led Heineken USA's Revenue Management team from scratch</strong>, with two direct reports, replacing sales-led deals that favored retailers and promo calendars copied from last year. We kept only the promotions that worked and rolled out the changes with sales and marketing.</li>
-    <li><strong>Automated manual reporting</strong> with Python and Power BI, freeing up one full-time role and building sales decks for the commercial teams.</li>
+    <li><strong>Built Heineken USA's Revenue Management function from scratch</strong> with two direct reports; grew organic sales ~$30MM via price-elasticity models and promotion analysis.</li>
+    <li><strong>Automated reporting and analysis in Python and Power BI</strong>, eliminating one full-time role and standardizing decision reporting for the commercial teams.</li>
   </ul>
 
   <div class="job"><span class="co">Henkel</span><span class="loc">Stamford, CT &middot; May 2015 &ndash; June 2018</span></div>
   <div class="role"><span class="rt">Associate Manager, Revenue Management</span><span class="dt">May 2015 &ndash; June 2018</span></div>
-  <p class="prog">Advanced through three roles: Sales/Category Development Analyst &rarr; FP&amp;A Analyst &rarr; Associate Manager</p>
+  <p class="prog">Advanced through three roles: Sales/Category Analyst &rarr; FP&amp;A Analyst &rarr; Associate Manager</p>
   <ul>
-    <li><strong>Built the store-level model behind 300%+ Walmart revenue growth</strong> on Dial's $0.93 everyday low price. Defended it when Walmart's buyer pushed back on volumes, aligned supply chain on the top stores, and the launch earned 7 endcaps for the year.</li>
-    <li><strong>Drove $55MM in incremental profit across key retail accounts</strong> with assortment, pricing, and promotion plans built on price-elasticity models. Replaced retailer-friendly, sales-led pricing and repeat promo calendars with unbiased analysis, then worked with sales and marketing to put the new plans in place.</li>
-    <li><strong>Created Henkel Canada's Revenue Management team</strong> with the Canadian GM and local Marketing VP, then oversaw adoption of its key pillars, guiding the business unit through strategic and organizational change.</li>
+    <li><strong>Built the store-level model behind 300%+ Walmart revenue growth</strong> on a pricing strategy change; defended volumes directly to the Walmart buyer, earning 7 annual promotion placements.</li>
+    <li><strong>Drove $55MM in incremental profit across key retail accounts</strong> through elasticity-based pricing, assortment, and promotion plans.</li>
+    <li><strong>Managed a $500MM+ Walmart P&amp;L and $175MM trade budget</strong> as FP&amp;A Analyst; increased sales forecast accuracy.</li>
   </ul>
 
   <div class="job"><span class="co">Advantage Sales &amp; Marketing</span><span class="loc">Bentonville, AR &middot; Feb 2014 &ndash; May 2015</span></div>
   <div class="role"><span class="rt">Category Manager</span><span class="dt">Feb 2014 &ndash; May 2015</span></div>
-  <p class="prog">Advanced from Category Analyst</p>
   <ul>
-    <li><strong>Supported about 15 CPG clients at once</strong> with weekly reporting and Walmart and Sam's Club pitch decks aimed at growing their distribution.</li>
-    <li><strong>Promoted to embedded analytics partner for Sargento and Church &amp; Dwight</strong>, turning Nielsen and store-level data into the recommendations they took to Walmart and Sam's Club buyers.</li>
+    <li><strong>Served as embedded analytics partner for Sargento and Church &amp; Dwight</strong>; converted Nielsen and IRI data into category recommendations delivered to Walmart and Sam's Club buyers.</li>
   </ul>
 
   <h2>Education</h2>
