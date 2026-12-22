@@ -29,4 +29,6 @@ That won't hold for every task, and the first prompt is still a first draft. You
 
 None of this is engineering, and maybe that's why the title didn't last. It's telling someone clearly what you need and why. That was a useful skill long before 2022.
 
-<figure class="diagram"><a href="https://academy.claude.com/verify/b352560fabfd9ee6a650f3c17f38e806"><img src="/img/ai-fluency-badge.png" alt="Claude Academy course completion badge for AI Fluency: Framework and Foundations, presented to Ryan, issued December 22, 2026. Links to the verification page." /></a></figure>
+Anyway, here is my completion badge:
+
+<figure class="diagram"><a href="https://academy.claude.com/verify/b352560fabfd9ee6a650f3c17f38e806"><img src="/img/ai-fluency-badge.png" style="border-radius: 16px" alt="Claude Academy course completion badge for AI Fluency: Framework and Foundations, presented to Ryan, issued December 22, 2026. Links to the verification page." /></a></figure>
