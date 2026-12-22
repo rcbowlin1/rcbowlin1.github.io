@@ -18,6 +18,6 @@ Then there's the cowboy side. Scottsdale calls itself "The West's Most Western T
 
 I'd do the full western experience but my wife would rather go shopping. If you know Scottsdale, you'd know shopping is now more of the thing to do instead of ropin' & ridin'. We did see a lady walking her horse on the sidewalk at 56th and Sweetwater near Sereno Park.
 
-We did get to take my son to the Christmas lights at the [McCormick-Stillman Railroad Park](https://www.therailroadpark.com/). It's a 30-acre city park built around a miniature railroad, and during the holidays you ride the train through the lights. The railroad belonged to Guy Stillman, who built it on his family's ranch and moved it to the park in the 1970s. I highly recommend it for kids of all ages, including the ones who just shot their worst round of golf.
+We did get to take my son to the Christmas lights at the [McCormick-Stillman Railroad Park](https://www.therailroadpark.com/). It's a 30-acre city park built around a miniature railroad, and during the holidays you ride the train through the lights. The railroad belonged to Guy Stillman, who built it on his family's ranch and moved it to the park in the 1970s. I highly recommend it for kids of all ages, even the ones that are still afraid of Santa.
 
 So that's Scottsdale. Despite throwing shade, I'll be back.
