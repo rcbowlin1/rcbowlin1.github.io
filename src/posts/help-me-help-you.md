@@ -28,3 +28,5 @@ I tried this out on the prompt for this post. I explained why I was writing it, 
 That won't hold for every task, and the first prompt is still a first draft. You read what comes back, find what's off, and tighten the ask. It's the same test, learn, refine cycle I wrote about in [Loop Engineering](/posts/loop-engineering/), with you as the one turning the crank.
 
 None of this is engineering, and maybe that's why the title didn't last. It's telling someone clearly what you need and why. That was a useful skill long before 2022.
+
+<figure class="diagram"><a href="https://academy.claude.com/verify/b352560fabfd9ee6a650f3c17f38e806"><img src="/img/ai-fluency-badge.png" alt="Claude Academy course completion badge for AI Fluency: Framework and Foundations, presented to Ryan, issued December 22, 2026. Links to the verification page." /></a></figure>
