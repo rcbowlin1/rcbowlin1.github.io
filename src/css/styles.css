@@ -36,6 +36,10 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Default link color. Without it, links fall back to browser blue, unreadable on the dark background. */
+a { color: var(--accent); }
+a:where(:hover) { color: #46b98c; }
+
 main, .site-footer {
   max-width: var(--max);
   margin: 0 auto;
