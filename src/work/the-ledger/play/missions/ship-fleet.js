@@ -1,4 +1,5 @@
 /* Era 1, mission M2: The Ship Fleet, summer 1849 */
+import {GOLD,GREEN,SAND,farShores} from '../core/land.js';
 import {THREE, tint, $, V, clamp, lerp, T, renderer, scene, camera, rnd, mat, M, hash, noise2, fbm, smooth, put, merge, collect, flush, boxGeo, cols, ramps, nets, solid, rod, flag, flags, nameBoard, barrel, crateBox, gable, landMat, surface, grid, SUN, sky, skyMat, atmosphere, makeWater, sun, hemi, person, animate, tomas, mateo, hits, blocked, support, body, moveBody, P, findNet, turn, on, fighter, foes, gap, nearest, canAct, facing, hurtFoe, walkFoe, reel, brawl, spark, foeView, drawFoe, state, falls, clock, wet, frames, quality, tell, near, fail, pass, cam, keys, sound, hush, start, planks, bake} from '../core/engine.js';
 atmosphere();
 /* ---------- 2. World ---------- */
@@ -148,31 +149,10 @@ function land(x,z){const west=Math.min(-122-x+Math.sin(z*.05)*7,z+175+Math.sin(x
   if(d<0)return Math.max(-5,d*.5);const n=fbm(x*.014,z*.014);
   const h=bump(x,z,-225,-62,62,58)+bump(x,z,-390,-40,95,72)+bump(x,z,-330,140,110,85)+bump(x,z,-60,330,150,62)+bump(x,z,210,260,90,30);
   return Math.min(1.9,d*.4)+smooth(4,70,d)*(n*9+h*(.72+n*.5))}
-const GOLD=new THREE.Color(0xcdb75a),GREEN=new THREE.Color(0x5b8f45),ROCK=new THREE.Color(0xb8a88c),SAND=new THREE.Color(0xdccba0),FOREST=new THREE.Color(0x2a6a4a);
 // colour by a green amount g (0 dry summer grass, 1 trees)
 // the San Francisco shore, with Telegraph Hill to the north-west
 grid(150,130,(u,v)=>{const x=lerp(-620,420,u),z=lerp(-200,560,v);return[x,land(x,z),z]},([x,y,z])=>{tint.copy(GOLD).lerp(GREEN,smooth(.52,.72,fbm(x*.03+9,z*.03))*.85);tint.lerp(SAND,smooth(20,3,y)*smooth(.35,.6,fbm(x*.045,z*.045+4))*.8);if(y<3)tint.lerp(SAND,.7)});
-// a far range on an arc: a0..a1 are degrees east of north, prof gives the crest height
-function range(a0,a1,r,depth,prof,green){const k=Math.PI/180;
-  grid(200,16,(u,v)=>{const a=lerp(a0,a1,u),rr=r+v*depth,rise=Math.sin(Math.min(1,v*1.2)*Math.PI/2),spur=1-Math.abs(noise2(a*.42+v*1.6,v*3.4+a*.13)*2-1);
-    const h=prof(a)*rise*(.8+.24*spur*(1-v*.6)+.12*fbm(a,v*5))*smooth(0,.03,u)*smooth(1,.97,u);return[Math.sin(a*k)*rr,h-2,-Math.cos(a*k)*rr]},
-    (p,u,v)=>{const a=lerp(a0,a1,u),spur=1-Math.abs(noise2(a*.42+v*1.6,v*3.4+a*.13)*2-1);tint.copy(GOLD).lerp(FOREST,clamp(green(a,p[1])+(.55-spur)*.9+(fbm(a*3,v*9)-.5)*.7,0,1));if(p[1]<4)tint.lerp(ROCK,.6)})}
-const peak=(a,c,w,h)=>h*Math.exp(-(((a-c)/w)**2));
-// Marin: headlands at the Gate, the long shoulder and summit of Mount Tamalpais, then Tiburon
-range(8,-60,840,760,a=>Math.max(peak(a,-54,5,66),peak(a,-46,6,80))+peak(a,-33,9,112)+peak(a,-22,6.4,168)+peak(a,-25,2.2,16)+peak(a,-9,8,50)+peak(a,3,6,36),(a,y)=>smooth(30,120,y)+.12);
-// the San Francisco side of the Gate, and the East Bay hills with Mount Diablo behind them
-range(-69,-88,700,260,a=>peak(a,-80,7,58)+16,()=>.35);
-range(105,24,980,340,a=>52+18*Math.sin(a*.21)+14*Math.sin(a*.53+1)+peak(a,60,9,26),(a,y)=>.12+smooth(50,95,y)*.35);
-range(98,62,1500,300,a=>peak(a,80,8,215)+peak(a,86,5,60)+30,()=>.3);
-function island(a,r,rx,rz,h,green,rough=.5){const k=Math.PI/180,cx=Math.sin(a*k)*r,cz=-Math.cos(a*k)*r;
-  grid(72,20,(u,v)=>{const t=-u*Math.PI*2,q=1-v,X=Math.cos(t)*q,Z=Math.sin(t)*q,w=.8+.4*fbm(Math.cos(t)*1.6+a,Math.sin(t)*1.6+3),
-    // several summits and gullies, not one dome
-    m=.5*Math.exp(-((X-.1)**2+Z*Z)*7)+.34*Math.exp(-((X+.45)**2+(Z-.1)**2)*12)+.3*Math.exp(-((X-.55)**2+Z*Z)*14)+.34*(1-q*q),e=1-Math.abs(noise2(X*4+a,Z*4)*2-1);
-    return[cx+X*rx*w,h*Math.min(1,(1-q)*7)*m*(1-rough*.4+rough*.7*e)*1.25-1.2,cz+Z*rz*w]},
-    (p,u,v)=>{tint.copy(green<0?new THREE.Color(0xe9e2d0):GOLD).lerp(green<0?ROCK:FOREST,clamp(Math.abs(green)+(fbm(u*14,v*6)-.5)*1.3,0,1));if(p[1]<2.5)tint.lerp(ROCK,.7)})}
-island(14,640,130,60,84,.5);        // Angel Island
-island(-4,470,42,17,15,-.45,.35);  // Alcatraz, bare rock and gulls in 1849
-island(58,420,66,40,44,.6);         // Yerba Buena Island
+farShores();
 // summer fog in the mouth of the Gate
 {const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');for(let i=0;i<60;i++){const x=40+rnd()*176,y=74+rnd()*22-Math.abs(x-128)*.06,q=14+rnd()*26,f=g.createRadialGradient(x,y,1,x,y,q);f.addColorStop(0,'rgba(255,255,255,.2)');f.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=f;g.fillRect(0,0,256,128)}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;for(const [a,r,w,h,y] of [[-65,780,330,60,12],[-60,800,300,46,10],[-69,700,240,40,8],[-54,810,260,34,16]]){const o=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,opacity:.92,fog:false}));o.scale.set(w,h,1);o.position.set(Math.sin(a*Math.PI/180)*r,y,-Math.cos(a*Math.PI/180)*r);scene.add(o)}}

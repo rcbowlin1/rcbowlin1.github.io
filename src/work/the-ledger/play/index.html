@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Ledger</title>
-<meta name="description" content="A playable third-person 3D browser game set in Gold Rush San Francisco, 1849. Two missions: rescue people from the Christmas Eve fire on Portsmouth Square before dawn, and cross a cove of abandoned ships ahead of thieves. Stylised low-poly look with climbing, fist fights and spreading fire. Needs a keyboard and mouse.">
+<meta name="description" content="A playable third-person 3D browser game set in Gold Rush San Francisco, 1849 to 1851. Three missions: save a boy from the great fire of May 1851 and chase an arsonist, rescue people from the Christmas Eve fire on Portsmouth Square before dawn, and cross a cove of abandoned ships ahead of thieves. Stylised low-poly look with climbing, fist fights and spreading fire. Needs a keyboard and mouse.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Barlow+Condensed:wght@500;600;700&family=La+Belle+Aurore&display=swap">
 <style>
 :root{--paper:#f1e8d2;--ink:#1d2730;--red:#d9442b;--gold:#ffc857;--glass:rgba(13,27,38,.72);--ui:"Barlow Condensed","Arial Narrow",sans-serif}
@@ -40,6 +40,22 @@ h3{font:700 21px/1.2 var(--ui);color:var(--gold);margin:18px 0 5px}
 .wide{width:min(860px,100%)!important}.cols{display:grid;grid-template-columns:3fr 2fr;gap:0 44px;margin-bottom:10px}.cols h3{margin-top:0}@media(max-width:760px){.cols{grid-template-columns:1fr}}
 details{margin:0 0 20px}summary{cursor:pointer;font-weight:700;min-height:32px}details .history{margin-top:10px}
 #falls{flex:1;min-width:0}#falls i{flex:0 1 26px;min-width:0}
+.hud{opacity:0}
+#menu{position:fixed;inset:0;overflow:auto;background:#0d1b26;z-index:5}
+#menu[hidden]{display:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+#menu header{background:linear-gradient(90deg,rgba(13,27,38,.94) 20%,rgba(13,27,38,.55) 62%,rgba(13,27,38,.1)),linear-gradient(transparent 70%,#0d1b26),url(menu/ship-fleet.jpg) center 42%/cover;padding:clamp(36px,8vh,88px) 0 clamp(30px,6vh,60px)}
+#menu header p{max-width:33em;font-size:22px;text-wrap:pretty}#menu header p:last-of-type{margin-bottom:0}
+#menu section{padding:26px 0 30px}#menu h2{margin-bottom:16px}.sub{color:#b9cad5;margin-top:-8px}
+#ready{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:26px}
+.level{display:flex;flex-direction:column}.level img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;display:block;border-radius:6px;background:#1b3140}
+.date{color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}.level .date{margin-top:12px}
+#menu h3{font:400 27px/1.15 "IM Fell English",Georgia,serif;color:#fff;margin:2px 0 6px}.level p{flex:1}.level button{align-self:start}
+#pending{list-style:none;margin:0;padding:0}#pending li,#chapters div{display:grid;grid-template-columns:172px 1fr 84px;gap:4px 24px;padding:15px 0;border-top:1px solid #2b4252}
+#pending p,#chapters p{margin:0;max-width:44em;color:#d6e0e7}#pending h3,#chapters h3{margin:-3px 0 3px}
+.tag{justify-self:end;align-self:start;border:1px solid #6d8797;color:#c4d3dc;border-radius:4px;padding:1px 9px;font-size:17px}
+#phone{display:none;color:var(--gold)}@media(pointer:coarse) and (hover:none){#phone{display:block}}
+@media(max-width:700px){#pending li,#chapters div{grid-template-columns:1fr auto}#pending li>div,#chapters div>span:nth-child(2){grid-column:1/-1;grid-row:2}#menu header{background:linear-gradient(rgba(13,27,38,.8),#0d1b26),url(menu/ship-fleet.jpg) center/cover}}
 #keys{right:24px;bottom:18px;font-size:17px;text-shadow:0 0 4px #04141f,0 1px 3px #04141f}
 dl{display:grid;grid-template-columns:auto 1fr;gap:2px 20px;margin:0 0 18px;font-size:clamp(16px,2.9vh,20px);line-height:1.25}
 dt{color:var(--gold);font-weight:700}dd{margin:0}
@@ -69,10 +85,23 @@ label{display:block;margin:0 0 16px}input[type=range]{width:100%;accent-color:va
 <div id="fade"></div>
 <div id="talk"><div id="who"></div><div id="line"></div><small>Click or press Space to continue</small></div>
 
-<div id="title" class="panel on"><div class="sheet">
+<div id="menu">
+  <header><div class="wrap">
+    <h1>The Ledger</h1>
+    <p>A history game about San Francisco. You run, climb and fight through real events, starting with the Gold Rush.</p>
+    <p>In the first chapter you are Tomás Briones-Reyes, born here when this was Mexico. He starts keeping a record of what the official one leaves out. Tomás is invented. The events are not, and every level tells you which parts are which.</p>
+    <p id="phone">You need a keyboard and mouse to play. On a phone you can read about every level here.</p>
+  </div></header>
+  <main class="wrap">
+    <section><h2>Ready to play</h2><div id="ready"></div></section>
+    <section><h2>Chapter I: The Gold Rush</h2><p class="sub">The rest of the first chapter, in date order. Pending levels are planned and not playable yet.</p><ol id="pending"></ol></section>
+    <section><h2>Later chapters</h2><p class="sub">Also pending.</p><div id="chapters"></div></section>
+  </main>
+</div>
+<div id="title" class="panel"><div class="sheet">
   <h1 id="name">The Ledger</h1><p id="intro">San Francisco, 1849.</p><dl class="controls"></dl>
   <p id="touch">This prototype needs a keyboard and mouse. Please open it on a computer.</p>
-  <button id="begin" disabled>Loading…</button> <button id="other" class="quiet"></button>
+  <button id="begin" disabled>Loading…</button> <button class="quiet leave">Main menu</button>
 </div></div>
 <div id="brief" class="panel"><div class="sheet">
   <h2 id="when"></h2><div class="history"></div>
@@ -84,29 +113,39 @@ label{display:block;margin:0 0 16px}input[type=range]{width:100%;accent-color:va
   <label for="snd"><input id="snd" type="checkbox" checked> Sound</label>
   <label for="gfx">Graphics <select id="gfx"><option value="auto">Auto</option><option value="2">High</option><option value="1">Medium</option><option value="0">Low</option></select></label></div></div>
   <details><summary>The history behind this mission</summary><div class="history"></div></details>
-  <button id="resume">Continue</button> <button id="restart" class="quiet">Start over</button> <button class="quiet leave"></button>
+  <button id="resume">Continue</button> <button id="restart" class="quiet">Start over</button> <button class="quiet leave">Main menu</button>
 </div></div>
 <div id="fail" class="panel"><div class="sheet">
-  <h2>Mission failed</h2><p id="why"></p><button id="retry">Retry</button> <button class="quiet leave"></button>
+  <h2>Mission failed</h2><p id="why"></p><button id="retry">Retry</button> <button class="quiet leave">Main menu</button>
 </div></div>
 <div id="pass" class="panel"><div class="sheet">
   <h2 id="passTitle"></h2><div class="hand" id="passBody"></div>
   <p id="stats"></p>
-  <button id="again">Play again</button> <button class="quiet leave"></button>
+  <button id="again">Play again</button> <button class="quiet leave">Main menu</button>
 </div></div>
 
 <script>
 // If the 3D library cannot load, say so instead of leaving a dead button.
-addEventListener('error',()=>{const b=document.getElementById('begin');if(b.disabled)b.textContent='The 3D engine did not load. Refresh to retry.'},true);
+addEventListener('error',()=>{const b=document.getElementById('begin');if(b.disabled&&document.getElementById('menu').hidden)b.textContent='The 3D engine did not load. Refresh to retry.'},true);
 </script>
 <script type="module">
-// Each mission is one file. The page loads the chosen one and gives it to the shared engine.
-const names={'christmas-eve':'Christmas Eve','ship-fleet':'The Ship Fleet'},ids=Object.keys(names);
-let id=location.hash.slice(1);try{id=names[id]?id:sessionStorage.getItem('mission')}catch{}if(!names[id])id=ids[0];
-const next=ids.find(i=>i!==id),b=document.getElementById('begin');
-for(const e of [document.getElementById('other'),...document.querySelectorAll('.leave')]){e.textContent='Play '+names[next];e.onclick=()=>{try{sessionStorage.setItem('mission',next)}catch{}location.hash=next;location.reload()}}
-try{const [engine,m]=await Promise.all([import('./core/engine.js'),import(`./missions/${id}.js`)]);engine.start(m.default)}
-catch(err){b.textContent='The game did not load. Refresh to retry.';console.error(err);const p=document.createElement('p');p.textContent='Error: '+err.message;b.after(p)}
+// No mission chosen: show the main menu, which needs no 3D. Each mission is one file, loaded when it is picked.
+import {levels,chapters} from './core/levels.js';
+const $=i=>document.getElementById(i),esc=t=>t.replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`),b=$('begin'),known=i=>levels.find(l=>l.id&&l.id===i)?.id;
+const where=id=>{try{history.pushState(null,'',id?'#'+id:location.pathname+location.search)}catch{}};
+// a mission can only be left by loading the page again. The note in sessionStorage covers pages that lose their # part
+const go=id=>{try{sessionStorage.setItem('mission',id||'')}catch{}where(id);location.reload()};
+async function load(id){$('menu').hidden=true;$('title').classList.add('on');$('name').textContent=levels.find(l=>l.id===id).title;$('intro').textContent='';
+  try{const [engine,m]=await Promise.all([import('./core/engine.js'),import(`./missions/${id}.js`)]);engine.start(m.default);b.focus()}
+  catch(err){b.textContent='The game did not load. Refresh to retry.';console.error(err);const p=document.createElement('p');p.textContent='Error: '+err.message;b.after(p)}}
+$('ready').innerHTML=levels.filter(l=>l.id).map(l=>`<article class="level"><img src="menu/${l.id}.jpg" alt="${esc(l.alt)}" width="960" height="540"><span class="date">${l.date}</span><h3>${esc(l.title)}</h3><p>${esc(l.text)}</p><button data-play="${l.id}" aria-label="Play ${esc(l.title)}">Play</button></article>`).join('');
+$('pending').innerHTML=levels.filter(l=>!l.id).map(l=>`<li><span class="date">${l.date}</span><div><h3>${esc(l.title)}</h3><p>${esc(l.text)}</p></div><span class="tag">Pending</span></li>`).join('');
+$('chapters').innerHTML=chapters.map(c=>`<div><span class="date">${c.date}</span><span><h3>${esc(c.name)}</h3><p>${esc(c.text)}</p></span><span class="tag">Pending</span></div>`).join('');
+for(const e of document.querySelectorAll('[data-play]'))e.onclick=()=>{where(e.dataset.play);load(e.dataset.play)};
+for(const e of document.querySelectorAll('.leave'))e.onclick=()=>go('');
+addEventListener('popstate',()=>location.reload());
+let id=known(location.hash.slice(1));try{id=id||known(sessionStorage.getItem('mission'));sessionStorage.removeItem('mission')}catch{}
+if(id)load(id);
 </script>
 </body>
 </html>

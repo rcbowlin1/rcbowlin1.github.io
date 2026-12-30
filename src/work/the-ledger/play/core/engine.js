@@ -1,19 +1,20 @@
 /* THE LEDGER: shared engine. Missions import what they need from here and hand back one object:
    { title, intro, controls, spawn, face, yaw, talk, titleCam(t), talkCam(), goal(), mark(), track(), pips(), prompt(),
      foes(), step(dt), draw(dt,t,live), use(), reset(), koText, passHtml(), stats() }   plus optional hooks:
-   onGround, waterY, respawn, dropCarry, beforeStrike, onSwing, onFoeHurt, onFoeGone, overRail, minEye, debug
+   onGround, waterY, respawn (also runs after cut()), dropCarry, beforeStrike, onSwing, onFoeHurt, onFoeGone, saved, restore, overRail, minEye, debug
    Axes: Y is up, north is -Z. */
 import * as THREE from 'three';
 import {Water} from 'three/addons/objects/Water.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {ContactPass} from './contact.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 const $=id=>document.getElementById(id), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), lerp=(a,b,t)=>a+(b-a)*t;
 
 /* ---------- 0. Tuning: the numbers that decide how it feels ---------- */
-const T={walk:4.2,run:7,crouch:2,carry:5.4,accel:48,airAccel:16,gravity:20,jump:7.6,
+const T={walk:4.2,run:7,trot:6,gallop:11.5,rideAccel:15,crouch:2,carry:5.4,accel:48,airAccel:16,gravity:20,jump:7.6,
   coyote:.13,buffer:.13,step:.42,climb:3.3,climbFast:4.8,mantleReach:1.5,
   boatTime:95,boardTime:3,thiefWalk:3.2,thiefChase:4.9,guardChase:4.3,shoveReach:2.1,shoveStun:1.5,punchReach:1.6,health:6,thiefHealth:6,windup:.46,escapeTime:5,lowerTime:4.5,maxFalls:3};
 
@@ -36,12 +37,23 @@ function plankTexture(){
     g.fillStyle='rgba(35,22,10,.75)';g.fillRect(0,i*64,256,3);g.fillRect((i*97)%256,i*64,3,64)}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
 const planks=plankTexture();
-const mat=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.95,flatShading:true,...o});
+// relief and roof textures. They use their own random numbers, so adding one never moves the scenery
+let grain=7;const dice=()=>(grain=(grain*16807)%2147483647)/2147483647;
+function drawn(size,color,paint){const c=document.createElement('canvas');c.width=c.height=size;paint(c.getContext('2d'),size);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(color)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+const plankRelief=drawn(256,false,g=>{for(let i=0;i<4;i++){const l=150+dice()*70;g.fillStyle=`rgb(${l},${l},${l})`;g.fillRect(0,i*64,256,64);for(let k=0;k<60;k++){const v=dice()<.5?40:235;g.fillStyle=`rgba(${v},${v},${v},${.05+dice()*.12})`;g.fillRect(dice()*256-60,i*64+dice()*62,50+dice()*190,1+dice()*1.5)}
+  for(const x of [(i*97)%256+7,(i*97)%256-6]){g.fillStyle='rgba(20,20,20,.8)';for(const y of [14,48])g.fillRect(x,i*64+y,3,3)}g.fillStyle='#000';g.fillRect(0,i*64,256,4);g.fillRect((i*97)%256,i*64,3,64)}});
+// overlapping rows: split-wood shingles, or clay tiles
+const rows=(color,clay)=>drawn(512,color,(g,n)=>{const R=8,h=n/R;for(let r=0;r<R;r++){let x=r%2?-26:0;while(x<n){const w=clay?32:30+dice()*36,l=color?170+dice()*75:120+dice()*60;g.fillStyle=`rgb(${l},${color?l*.96:l},${color?l*.9:l})`;g.fillRect(x,r*h,w-2,h);
+    if(clay){const q=g.createLinearGradient(x,0,x+w,0);q.addColorStop(0,'rgba(0,0,0,.55)');q.addColorStop(.5,'rgba(255,255,255,.25)');q.addColorStop(1,'rgba(0,0,0,.55)');g.fillStyle=q;g.fillRect(x,r*h,w,h)}else for(let k=0;k<5;k++){g.fillStyle=`rgba(40,25,12,${dice()*.2})`;g.fillRect(x+dice()*w,r*h,1.5,h)}
+    g.fillStyle='rgba(20,12,6,.8)';g.fillRect(x+w-2,r*h,2,h);x+=w}
+  const q=g.createLinearGradient(0,r*h,0,r*h+h);if(color){q.addColorStop(0,'rgba(20,12,6,.1)');q.addColorStop(.78,'rgba(20,12,6,0)');q.addColorStop(1,'rgba(20,12,6,.75)')}else{q.addColorStop(0,'rgba(0,0,0,.75)');q.addColorStop(.9,'rgba(0,0,0,0)');q.addColorStop(.93,'#000');q.addColorStop(1,'#000')}g.fillStyle=q;g.fillRect(0,r*h,n,h)}});
+const plaster=drawn(256,false,(g,n)=>{g.fillStyle='#888';g.fillRect(0,0,n,n);for(let i=0;i<900;i++){const v=dice()<.5?0:255,r=2+dice()*9;g.fillStyle=`rgba(${v},${v},${v},.06)`;g.beginPath();g.arc(dice()*n,dice()*n,r,0,7);g.fill()}});
+const mat=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.95,flatShading:true,...(o.map===planks?{bumpMap:plankRelief,bumpScale:2.2}:{}),...o});
 const M={deck:mat(0xe3cfa8,{map:planks}),wood:mat(0xa9805a,{map:planks}),pale:mat(0xe9cf9a,{map:planks}),
   hull:mat(0x2a3036,{map:planks,flatShading:false}),hull2:mat(0x7c5a40,{map:planks}),brownHull:mat(0x5e3527,{map:planks,flatShading:false}),greenHull:mat(0x2c4a3f,{map:planks,flatShading:false}),ochre2:mat(0xd6a552,{flatShading:false}),
   band:mat(0xf4efe2,{flatShading:false}),copper:mat(0x6b9c84,{flatShading:false,roughness:.6,metalness:.25}),mast:mat(0xc79a62,{flatShading:false}),rope:mat(0x57483a),ratline:mat(0xf0dfb0),sail:mat(0xf6efdc,{flatShading:false}),
   canvas:mat(0xf6efdc,{flatShading:false,side:THREE.DoubleSide}),cloth:mat(0xffffff),red:mat(0xc93a26),iron:mat(0x2b3034),glass:mat(0x20303c,{roughness:.2,metalness:.4}),
-  tent:mat(0xf3ead5),roof:mat(0x8a4b38),blue:mat(0x7fa3b5),ochre:mat(0xd9a650),oak:mat(0x4f6f3a),shack:mat(0xb09a7a,{map:planks}),adobe:mat(0xeadbbd),tile:mat(0xa65a3c),scrub:mat(0x74834a),varnish:mat(0x8a4f2a,{map:planks}),brass:mat(0xe0a83c,{roughness:.35,metalness:.7})};
+  tent:mat(0xf3ead5),roof:mat(0x8a4b38),blue:mat(0x7fa3b5),ochre:mat(0xd9a650),oak:mat(0x4f6f3a),shack:mat(0xb09a7a,{map:planks}),adobe:mat(0xeadbbd,{bumpMap:plaster,bumpScale:3}),tile:mat(0xe08a62,{map:rows(true,true),bumpMap:rows(false,true),bumpScale:4}),shingle:mat(0xb08b68,{map:rows(true,false),bumpMap:rows(false,false),bumpScale:3.5}),scrub:mat(0x74834a),varnish:mat(0x8a4f2a,{map:planks}),brass:mat(0xe0a83c,{roughness:.35,metalness:.7})};
 // smooth value noise, used by the terrain
 const hash=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)};
 function noise2(x,y){const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);return lerp(lerp(hash(i,j),hash(i+1,j),u),lerp(hash(i,j+1),hash(i+1,j+1),u),v)}
@@ -51,6 +63,8 @@ const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 // Static geometry is collected per material and merged, to keep draw calls low
 let bins=new Map();const DETAIL=new Set([M.rope,M.ratline,M.iron,M.brass,M.glass,M.scrub,M.oak,M.deck,M.cloth]);camera.layers.enable(1);
 function put(m,geo,x=0,y=0,z=0,rx=0,ry=0,rz=0){
+  // a wooden roof: boards on the two gable ends, shingles on the slopes
+  if(geo.userData.gable&&m===M.wood)return[[0,6,M.wood],[6,18,M.shingle]].forEach(([a,b,q])=>{const g=new THREE.BufferGeometry();for(const k of ['position','normal','uv']){const s=geo.attributes[k];g.setAttribute(k,new THREE.BufferAttribute(s.array.slice(a*s.itemSize,b*s.itemSize),s.itemSize))}put(q,g,x,y,z,rx,ry,rz)});
   const g=geo.index?geo.toNonIndexed():geo;
   g.applyMatrix4(new THREE.Matrix4().compose(V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),V(1,1,1)));
   if(!bins.has(m))bins.set(m,[]);bins.get(m).push(g)}
@@ -83,11 +97,11 @@ function rod(m,a,b,r,r2=r,sides=5){
 
 /* ---------- 2. Props and terrain ---------- */
 let mission=null;
-// Flags are drawn in code and rippled in the loop. The US flag of 1849 carried 30 stars
+// Flags are drawn in code and rippled in the loop. The US flag carried 29 stars until July 4, 1848, then 30
 const flags=[];
 function flag(kind,x,y,z){
   const c=document.createElement('canvas');c.width=192;c.height=112;const g=c.getContext('2d'),R=(f,a,b,w,h)=>{g.fillStyle=f;g.fillRect(a,b,w,h)};
-  if(kind==='us'){for(let i=0;i<13;i++)R(i%2?'#fff':'#b5282e',0,i*8.62,192,8.7);R('#25396e',0,0,82,60);g.fillStyle='#fff';for(let i=0;i<30;i++){g.beginPath();g.arc(9+(i%6)*13,8+Math.floor(i/6)*11,2.7,0,7);g.fill()}}
+  if(kind==='us'||kind==='us29'){for(let i=0;i<13;i++)R(i%2?'#fff':'#b5282e',0,i*8.62,192,8.7);R('#25396e',0,0,82,60);g.fillStyle='#fff';if(kind==='us29'){[8,7,7,7].forEach((n,j)=>{for(let i=0;i<n;i++){g.beginPath();g.arc(41+(i-(n-1)/2)*9.6,9+j*14,2.7,0,7);g.fill()}})}else for(let i=0;i<30;i++){g.beginPath();g.arc(9+(i%6)*13,8+Math.floor(i/6)*11,2.7,0,7);g.fill()}}
   else if(kind==='fr'){R('#2a4a9a',0,0,64,112);R('#fff',64,0,64,112);R('#c8312f',128,0,64,112)}
   else{R('#fff',0,0,192,56);R('#c8312f',0,56,192,56);R('#2a4a9a',0,0,64,56);g.fillStyle='#fff';g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?8:19;g.lineTo(32+Math.cos(a)*q,28+Math.sin(a)*q)}g.fill()}
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
@@ -99,9 +113,24 @@ function nameBoard(text,port,x,y,z,ry){const c=document.createElement('canvas');
 const barrel=(x,y,z,i)=>{put(M.wood,new THREE.LatheGeometry([[0,0],[.29,0],[.36,.24],[.385,.48],[.36,.72],[.29,.95],[.27,.93],[0,.91]].map(p=>new THREE.Vector2(...p)),14),x,y,z);for(const [h,q] of [[.1,.335],[.3,.38],[.65,.38],[.85,.335]])put(M.iron,new THREE.CylinderGeometry(q,q,.055,14,1,true),x,y+h,z);cols.push({x0:x-.33,x1:x+.33,y0:y,y1:y+.95,z0:z-.33,z1:z+.33,ship:i,nocam:true})};
 const crateBox=(x,y,z,s,i)=>{solid(M.pale,x-s/2,x+s/2,y,y+s,z-s/2,z+s/2,{ship:i,nocam:true});const h=s/2,t=s*.09;for(const a of [-1,1])for(const b of [-1,1]){put(M.shack,boxGeo(t,s,t),x+a*h,y+h,z+b*h);put(M.shack,boxGeo(s+t,t,t),x,y+h+a*h*.97,z+b*h);put(M.shack,boxGeo(t,t,s+t),x+b*h,y+h+a*h*.97,z)}};
 function gable(w,h,d){const a=w/2,b=d/2,t=[[-a,0,b],[a,0,b],[0,h,b],[a,0,-b],[-a,0,-b],[0,h,-b],[a,0,b],[a,0,-b],[0,h,-b],[a,0,b],[0,h,-b],[0,h,b],[-a,0,-b],[-a,0,b],[0,h,b],[-a,0,-b],[0,h,b],[0,h,-b]],g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(t.flat(),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(t.flatMap(p=>[p[2]/3,(p[0]+p[1])/1.3]),2));g.computeVertexNormals();return g}
+  g.setAttribute('position',new THREE.Float32BufferAttribute(t.flat(),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(t.flatMap((p,i)=>i<6?[p[0]/3,p[1]/1.3]:[p[2]/2.6,p[1]/h*Math.hypot(a,h)/2.6]),2));g.computeVertexNormals();g.userData.gable=true;return g}
 const tint=new THREE.Color(); // colour of the vertex being shaded in grid()
 const landMat=new THREE.MeshStandardMaterial({color:0xe2e2e2,vertexColors:true,roughness:1});
+// ground detail, worked out per pixel near the camera: patches, grit and pebbles on dirt, blades of light and dark on grass
+landMat.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGround;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGround=(modelMatrix*vec4(transformed,1.)).xyz;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vGround;
+float gH(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
+float gN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gH(i),gH(i+vec2(1,0)),f.x),mix(gH(i+vec2(0,1)),gH(i+1.),f.x),f.y);}
+float gF(vec2 p){return gN(p)*.6+gN(p*2.3+5.)*.4;}
+float gPeb(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float r=gH(i+7.);vec2 o=(vec2(gH(i+1.),gH(i+3.))-.5)*.5;return r>.7?1.-smoothstep(.06+r*.1,.12+r*.12,length((f-o)*vec2(1.,.8+r*.5))):0.;}
+float gClose,gGreen;`).replace('#include <color_fragment>',`#include <color_fragment>
+{float d=length(vGround-cameraPosition);gClose=smoothstep(60.,5.,d);float mid=smoothstep(300.,30.,d);vec2 p=vGround.xz;gGreen=smoothstep(-.02,.1,diffuseColor.g-diffuseColor.r);
+ float k=1.+mid*(gF(p*.33)-.5)*.42+gClose*(gF(p*2.4)-.5)*.34;
+ float grit=(gN(p*17.)-.5)*.3+(gN(p*41.)-.5)*.16,blades=(gN(vec2(p.x*26.+gN(p*3.)*5.,p.y*7.))-.5)*.75;
+ k+=gClose*mix(grit,blades,gGreen);float peb=max(gPeb(p*2.7),gPeb(p*6.1+4.))*(1.-gGreen)*gClose;
+ diffuseColor.rgb*=k;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.32+vec3(.012),peb*.8);}`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+if(gClose>.01){vec2 p=vGround.xz*3.1;float e=.18,h=gF(p);vec2 g=vec2(gF(p+vec2(e,0.))-h,gF(p+vec2(0.,e))-h)/e;normal=normalize(normal-gClose*(.3+.25*gGreen)*(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz);}`)};
 function surface(pos,idx,col){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
   const o=new THREE.Mesh(g,landMat);scene.add(o);return o}
 const grid=(nx,ny,at,shade)=>{const pos=[],col=[],idx=[];for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const p=at(i/nx,j/ny);pos.push(...p);shade(p,i/nx,j/ny);col.push(tint.r,tint.g,tint.b)}
@@ -192,6 +221,7 @@ function animate(p,pose,speed,dt,crouch=false,carry=false){
   else q=[-s*.85*a,.25+a*.8,s*.85*a,.25+a*.8,s*.95*a,-(.1+Math.max(0,c)*1.15*a),-s*.95*a,-(.1+Math.max(0,-c)*1.15*a),-.16*a,Math.abs(c)*.05*a-.03*a];
   if(crouch&&pose==='ground'){q[4]+=.95;q[6]+=.95;q[5]-=1.55;q[7]-=1.55;q[8]-=.45;q[9]-=.27}
   if(carry){q[0]=2.75;q[1]=.35;q[2]=2.75;q[3]=.35}
+  if(pose==='ride')q=[.75,.75,.75,.75,1.15,-1.25,1.15,-1.25,-.03*a,Math.abs(s)*.05*a];
   const k=1-Math.exp(-(POSED[pose]?30:16)*dt);p.b.rotation.y+=((q[10]||0)-p.b.rotation.y)*k;const e=(o,v)=>o.rotation.x+=(v-o.rotation.x)*k;
   e(p.armL.u,q[0]);e(p.armL.k,q[1]);e(p.armR.u,q[2]);e(p.armR.k,q[3]);e(p.legL.u,q[4]);e(p.legL.k,q[5]);e(p.legR.u,q[6]);e(p.legR.k,q[7]);e(p.b,q[8]);p.b.position.y+=(q[9]-p.b.position.y)*k}
 const tomas=person({coat:0x1f4e6b,pants:0x5a4630,hat:0x1d1814,brim:.34,sash:0xc93a26,scarf:0xf0c24f});
@@ -212,7 +242,8 @@ function moveBody(b,dt,guard=false){
   for(const ax of ['x','z']){const d=b.v[ax]*dt;if(!d)continue;const old=b.p[ax];b.p[ax]+=d;
     for(const c of cols)if(hits(b.p.x,b.p.y,b.p.z,b.h,c)){
       if(b.ground&&c.y1-b.p.y<=T.step&&!blocked(b.p.x,c.y1,b.p.z,b.h)){b.p.y=c.y1;continue}
-      b.p[ax]=d>0?c[ax+'0']-R:c[ax+'1']+R;b.v[ax]=0;b.hit=c;b.hx=ax==='x'?Math.sign(d):0;b.hz=ax==='z'?Math.sign(d):0}
+      const to=d>0?c[ax+'0']-R:c[ax+'1']+R;if(Math.abs(to-old)>.5)continue; // already overlapping it: let him walk out, never throw him to its far end
+      b.p[ax]=to;b.v[ax]=0;b.hit=c;b.hx=ax==='x'?Math.sign(d):0;b.hz=ax==='z'?Math.sign(d):0}
     if(guard&&b.ground&&support(b.p.x,b.p.z,b.p.y)<b.p.y-.5){b.p[ax]=old;b.v[ax]=0}}
   let ny=b.p.y+b.v.y*dt;
   if(b.v.y>0&&blocked(b.p.x,ny,b.p.z,b.h)){b.v.y=0;ny=b.p.y}
@@ -240,28 +271,28 @@ function stepPlayer(dt){
   if(P.settle){if(w.z<0)w.z=0;else P.settle=false}
   if(P.mode==='climb')return stepClimb(dt,w);
   // crouch, unless something overhead stops Tomás standing
-  P.crouch=!!keys.KeyC||(P.crouch&&P.ground&&blocked(P.p.x,P.p.y,P.p.z,1.7));P.h=P.crouch?1.15:1.7;
+  P.crouch=!P.riding&&(!!keys.KeyC||(P.crouch&&blocked(P.p.x,P.p.y,P.p.z,1.7)));P.h=P.crouch?1.15:P.riding?2.3:1.7;
   const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw);let wx=fx*w.z-fz*w.x,wz=fz*w.z+fx*w.x;
-  let sp=P.crouch?T.crouch:keys.ShiftLeft||keys.ShiftRight?(P.carry?T.carry:T.run):T.walk;if(P.stun>0)sp*=.25;if(P.lowering)sp=0;if(P.atk>0)sp*=.3;if(P.block&&!P.carry)sp=Math.min(sp,1.9);
+  let sp=P.crouch?T.crouch:keys.ShiftLeft||keys.ShiftRight?(P.carry?T.carry:T.run):T.walk;if(P.riding)sp=keys.ShiftLeft||keys.ShiftRight?T.gallop:T.trot;if(P.stun>0)sp*=.25;if(P.lowering)sp=0;if(P.atk>0)sp*=.3;if(P.block&&!P.carry&&!P.riding)sp=Math.min(sp,1.9);
   // yardarm assist: moving along it, drift is damped and Tomás is eased to its centre line
   if(P.ground&&P.on?.beam&&Math.abs(wz)>.75){P.p.x+=((P.on.x0+P.on.x1)/2-P.p.x)*Math.min(1,7*dt);wx*=.15}
-  const a=(P.ground?T.accel:T.airAccel)*dt,dx=wx*sp-P.v.x,dz=wz*sp-P.v.z,l=Math.hypot(dx,dz);
+  const a=(P.riding?T.rideAccel:P.ground?T.accel:T.airAccel)*dt,dx=wx*sp-P.v.x,dz=wz*sp-P.v.z,l=Math.hypot(dx,dz);
   if(l>0&&(P.ground||w.x||w.z)){const k=Math.min(1,a/l);P.v.x+=dx*k;P.v.z+=dz*k}
-  const foe=(P.block||P.atk>0)&&nearest(4);if(foe)turn(Math.atan2(-(foe.p.x-P.p.x),-(foe.p.z-P.p.z)),dt,16);else if(P.block)turn(cam.yaw,dt,14);else if(w.x||w.z)turn(Math.atan2(-wx,-wz),dt,P.ground?14:7);
+  const foe=(P.block||P.atk>0)&&nearest(4);if(foe)turn(Math.atan2(-(foe.p.x-P.p.x),-(foe.p.z-P.p.z)),dt,16);else if(P.block)turn(cam.yaw,dt,14);else if(w.x||w.z)turn(Math.atan2(-wx,-wz),dt,P.riding?6:P.ground?14:7);
   P.coyote=P.ground?T.coyote:P.coyote-dt;
-  if(P.jumpBuf>0){const n=!P.carry&&P.cool<=0&&findNet(false);
+  if(P.jumpBuf>0){const n=!P.carry&&!P.riding&&P.cool<=0&&findNet(false);
     if(n){P.jumpBuf=0;return grab(n)}
     if(P.coyote>0&&P.stun<=0){P.jumpBuf=0;P.coyote=0;P.v.y=T.jump;P.ground=false;sound('step')}}
-  P.v.y-=T.gravity*(P.v.y>0&&!keys.Space?1.8:P.v.y<0?1.15:1)*dt;
+  P.v.y-=T.gravity*(P.v.y>0&&!keys.Space&&!P.riding?1.8:P.v.y<0?1.15:1)*dt;
   const was=P.ground;moveBody(P,dt,P.crouch);
   if(P.ground){P.ship=P.on?.ship??P.ship;mission.onGround?.();
     if(!was&&P.impact>4){sound('land');cam.dip=Math.min(.5,P.impact*.03);if(P.impact>12)P.stun=.4}}
   else{
     // catch a ledge
-    const c=P.hit;if(c&&P.v.y<3.5&&wx*P.hx+wz*P.hz>.3){const top=c.y1-P.p.y;
+    const c=P.hit;if(c&&!P.riding&&P.v.y<3.5&&wx*P.hx+wz*P.hz>.3){const top=c.y1-P.p.y;
       if(top>.05&&top<T.mantleReach){let x=P.p.x+P.hx*.52,z=P.p.z+P.hz*.52;if(c.beam)x=(c.x0+c.x1)/2;if(!blocked(x,c.y1,z,1.7))return mantle(V(x,c.y1,z))}}
     // catch the rigging out of the air
-    if(!P.carry&&P.cool<=0&&P.v.y<0){const n=findNet(true);if(n)return grab(n)}}
+    if(!P.carry&&!P.riding&&P.cool<=0&&P.v.y<0){const n=findNet(true);if(n)return grab(n)}}
   if(P.p.y<(mission.waterY??-99))splash()}
 
 function stepClimb(dt,w){
@@ -288,7 +319,7 @@ const fighter=(b,o={})=>Object.assign(b,{hp:T.thiefHealth,stun:0,cool:0,wind:0,p
 const foes=()=>mission.foes().filter(b=>!b.out);
 const gap=b=>Math.abs(b.p.y-P.p.y)<1.4?Math.hypot(b.p.x-P.p.x,b.p.z-P.p.z):99;
 const nearest=d=>foes().filter(b=>gap(b)<d).sort((a,b)=>gap(a)-gap(b))[0];
-const canAct=()=>P.mode==='move'&&P.stun<=0&&wet<=0&&state==='play';
+const canAct=()=>P.mode==='move'&&!P.riding&&P.stun<=0&&wet<=0&&state==='play';
 const facing=b=>{const l=gap(b)||1;return(-Math.sin(P.face)*(b.p.x-P.p.x)-Math.cos(P.face)*(b.p.z-P.p.z))/l};
 function strike(){if(!canAct()||P.atk>0)return false;if(mission.beforeStrike?.())return true;if(P.carry)mission.dropCarry();
   P.combo=clock-P.lastAtk<.75?(P.combo+1)%3:0;P.atk=P.combo===2?.46:.3;P.landed=false;P.lastAtk=clock;const b=nearest(2.9);sound('step');
@@ -341,7 +372,7 @@ let state='title',falls=0,clock=0,line=0,wet=0,taught=false;
 function show(id){for(const p of ['title','brief','pause','fail','pass'])$(p).classList.toggle('on',p===id);$('talk').classList.toggle('on',id==='talk');
   const h=state==='play';for(const e of document.querySelectorAll('.hud'))e.style.opacity=h?1:0}
 function reset(){
-  Object.assign(P,{mode:'move',face:0,coyote:0,jumpBuf:0,stun:0,cool:0,settle:false,push:0,bucket:false,lower:0,lowering:false,best:0,atk:0,atkBuf:0,combo:0,lastAtk:-9,landed:true,block:false,hp:T.health,calm:9,fought:0,crouch:false,carry:false,ship:0,high:false,ground:true,on:null,h:1.7});P.p.copy(mission.spawn);P.face=mission.face??0;P.v.set(0,0,0);
+  Object.assign(P,{mode:'move',face:0,coyote:0,jumpBuf:0,stun:0,cool:0,settle:false,push:0,bucket:false,lower:0,lowering:false,best:0,atk:0,atkBuf:0,combo:0,lastAtk:-9,landed:true,block:false,hp:T.health,calm:9,fought:0,crouch:false,carry:false,riding:false,ship:0,high:false,ground:true,on:null,h:1.7});P.p.copy(mission.spawn);P.face=mission.face??0;P.v.set(0,0,0);
   falls=clock=wet=freeze=0;cam.hurt=0;mission.reset();
   cam.yaw=mission.yaw??0;cam.pitch=-.14;cam.y=P.p.y;$('fade').style.opacity=0;$('say').textContent='';for(const k in keys)keys[k]=false}
 function play(){state='play';show('');lock()}
@@ -354,6 +385,8 @@ function pass(){state='pass';const m=Math.floor(clock/60),s=String(Math.floor(cl
   $('passBody').innerHTML=mission.passHtml();$('stats').textContent=`Time ${m}:${s}. ${mission.stats()}`;show('pass');unlock();sound('bell');$('again').focus({preventScroll:true})}
 function pause(){if(state!=='play')return;state='pause';show('pause');unlock()}
 function splash(){if(wet>0)return;falls++;wet=1.1;sound('splash');$('fade').style.opacity=1}
+// cut to black for a second. mission.respawn() then says where Tomás stands
+function cut(){if(wet>0)return;wet=1.1;sound('bell');$('fade').style.opacity=1}
 function respawn(){const p=mission.respawn(falls);if(!p)return;P.p.copy(p);P.v.set(0,0,0);P.mode='move';P.ground=true;P.high=false;cam.y=P.p.y;$('fade').style.opacity=0}
 let sayT=0;function tell(who,text){$('say').textContent=`${who}: ${text}`;sayT=4.5}
 const near=(q,r)=>Math.hypot(P.p.x-q.x,P.p.z-q.z)<r&&Math.abs(P.p.y-q.y)<1.2;
@@ -377,9 +410,9 @@ function updateCamera(dt,t){
   const turnK=1.9*dt;look((on('ArrowLeft')-on('ArrowRight'))*turnK,(on('ArrowUp')-on('ArrowDown'))*turnK*.7,true);
   if(P.mode==='climb'&&cam.idle>.6){let d=(faceNet(P.net)-cam.yaw)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;cam.yaw+=d*Math.min(1,2.5*dt)}
   cam.y+=(P.p.y-cam.y)*(1-Math.exp(-(P.p.y<cam.y-1.5?22:13)*dt));cam.dip*=Math.exp(-7*dt);
-  const want=P.mode==='climb'?5.6:P.high?5.2:4.4;cam.dist+=(want-cam.dist)*(1-Math.exp(-4*dt));
+  const want=P.mode==='climb'?5.6:P.riding?6.2:P.high?5.2:4.4;cam.dist+=(want-cam.dist)*(1-Math.exp(-4*dt));
   const cy=Math.cos(cam.pitch),f=V(-Math.sin(cam.yaw)*cy,Math.sin(cam.pitch),-Math.cos(cam.yaw)*cy),r=V(Math.cos(cam.yaw),0,-Math.sin(cam.yaw));
-  const head=V(P.p.x,cam.y+(P.crouch?1.15:1.6)-cam.dip,P.p.z),eye=head.clone().addScaledVector(r,.55).addScaledVector(f,-cam.dist).add(V(0,.25,0));
+  const head=V(P.p.x,cam.y+(P.crouch?1.15:P.riding?2.35:1.6)-cam.dip,P.p.z),eye=head.clone().addScaledVector(r,.55).addScaledVector(f,-cam.dist).add(V(0,.25,0));
   const k=clearTo(head,eye);eye.lerpVectors(head,eye,Math.max(.12,k));eye.y=Math.max(mission.minEye??.5,eye.y);
   cam.shake*=Math.exp(-9*dt);eye.x+=(Math.random()-.5)*cam.shake;eye.y+=(Math.random()-.5)*cam.shake;camera.position.copy(eye);camera.lookAt(eye.clone().add(f));
   const sp=Math.hypot(P.v.x,P.v.z),fov=62+(sp>5?6:0);if(Math.abs(camera.fov-fov)>.05){camera.fov+=(fov-camera.fov)*Math.min(1,6*dt);camera.updateProjectionMatrix()}}
@@ -416,7 +449,9 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;pause()});
 $('begin').onclick=()=>{startSound();show('brief')};$('go').onclick=()=>{if($('brief').classList.contains('on'))begin()};$('talk').onclick=nextLine;$('resume').onclick=play;
-$('retry').onclick=$('again').onclick=$('restart').onclick=()=>{reset();play()};
+$('again').onclick=$('restart').onclick=()=>{reset();play()};
+// after a failure a mission can pick up at the step that failed: saved() names it, restore() sets it up
+$('retry').onclick=()=>{const at=mission.saved?.(),t=clock;reset();if(at){clock=t;mission.restore(at);cam.y=P.p.y}play()};
 $('sens').oninput=e=>sens=+e.target.value;$('snd').onchange=e=>{if(master)master.gain.value=e.target.checked?.5:0};
 
 /* ---------- 9. Sound, all synthesised ---------- */
@@ -438,8 +473,8 @@ function simulate(dt){if(freeze>0){freeze-=dt;return} // a beat of stillness whe
 function draw(dt,t){
   skyMove(t);
   const sp=P.mode==='climb'?P.climbing||0:Math.hypot(P.v.x,P.v.z),live=state==='play';
-  tomas.g.position.copy(P.p);tomas.g.rotation.y=P.face;tomas.g.visible=wet<=0;
-  if(live||state==='talk')animate(tomas,P.push>0?'shove':P.stun>0?'hit':P.atk>0?['jabL','jabR','hook'][P.combo]:P.block&&!P.carry&&P.mode==='move'?'block':P.mode==='climb'?'climb':P.mode==='mantle'?'climb':P.ground?nearest(3.2)&&!P.carry&&sp<4.5?'fists':'ground':'air',live?(P.mode==='mantle'?4:sp):0,dt,P.crouch,P.carry&&P.push<=0);
+  tomas.g.position.copy(P.p);if(P.riding)tomas.g.position.y+=.66;tomas.legL.u.rotation.z=P.riding?-.6:0;tomas.legR.u.rotation.z=P.riding?.6:0;tomas.g.rotation.y=P.face;tomas.g.visible=wet<=0;
+  if(live||state==='talk')animate(tomas,P.riding?'ride':P.push>0?'shove':P.stun>0?'hit':P.atk>0?['jabL','jabR','hook'][P.combo]:P.block&&!P.carry&&P.mode==='move'?'block':P.mode==='climb'?'climb':P.mode==='mantle'?'climb':P.ground?nearest(3.2)&&!P.carry&&sp<4.5?'fists':'ground':'air',live?(P.mode==='mantle'?4:sp):0,dt,P.crouch,P.carry&&P.push<=0);
   if(live&&(P.ground||P.mode==='climb')&&(stride+=sp*dt)>(P.mode==='climb'?.9:1.75)){stride=0;sound(P.mode==='climb'?'rope':'step')}
   for(const o of sparks){o.life-=dt;o.visible=o.life>0;const q=1.1-Math.max(0,o.life)*3;o.scale.set(q,q,1)}
   mission.draw(dt,t,live);
@@ -447,13 +482,16 @@ function draw(dt,t){
   const c=state==='title'?mission.titleFocus:P.p;sun.target.position.set(c.x,c.y,c.z-5);sun.position.set(c.x,c.y,c.z-5).addScaledVector(SUN,62);
   if(quality>1)composer.render();else renderer.render(scene,camera)}
 // Graphics level. Auto starts high and steps down if frames run long
-let quality=1,auto=true,since=0,count=0;
-const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4}));
-composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(256,256),.2,.5,.92));composer.addPass(new OutputPass());
+let quality=1,auto=true,since=0,count=0,smoothFor=0,tried=false;
+const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4,depthTexture:new THREE.DepthTexture(4,4,THREE.UnsignedIntType)}));
+composer.addPass(new RenderPass(scene,camera));const contact=new ContactPass(camera);composer.addPass(contact);composer.addPass(new UnrealBloomPass(new THREE.Vector2(256,256),.2,.5,.92));composer.addPass(new OutputPass());
 function setQuality(q){quality=q;since=count=0;renderer.setPixelRatio(Math.min(devicePixelRatio,q<0?.55:[.8,1.15,1.5][q]));renderer.shadowMap.autoUpdate=q>0;resize()}
 $('gfx').onchange=e=>{auto=e.target.value==='auto';setQuality(auto?1:+e.target.value)};
 // Auto: judge each second of play by its average frame, and step down at once if it is slow
-function watch(ms){if(!auto||document.hidden||ms>4000){since=count=0;return}since+=ms;count++;if(since<1000||count<3)return;const avg=since/count;since=count=0;if(avg>32&&quality>-1)setQuality(quality-1)}
+function watch(ms){if(!auto||document.hidden||ms>4000){since=count=0;return}since+=ms;count++;if(since<1000||count<3)return;const avg=since/count;since=count=0;
+  if(avg>32&&quality>-1){if(quality>1)tried=true;setQuality(quality-1);smoothFor=0}
+  // three smooth seconds of play in a row: try High once, and come back down for good if it stutters
+  else if(quality===2&&avg>24){tried=true;setQuality(1)}else if(quality===1&&!tried&&state==='play'&&avg<19){if(++smoothFor>2)setQuality(2)}else smoothFor=0}
 // If anything breaks, say what, instead of leaving a still picture
 function trouble(title,text){let e=$('oops');if(!e){e=document.createElement('div');e.id='oops';e.className='panel on';e.innerHTML='<div class="sheet"><h2></h2><p></p><button>Reload the game</button></div>';document.body.append(e);e.querySelector('button').onclick=()=>location.reload()}
   e.querySelector('h2').textContent=title;e.querySelector('p').textContent=text;if(document.pointerLockElement)document.exitPointerLock()}
@@ -468,8 +506,8 @@ function start(m){mission=m;document.title='The Ledger: '+m.title;$('name').text
   // the same key list on the title and pause screens, and the same history before the mission and in the pause menu
   for(const e of document.querySelectorAll('.history'))e.innerHTML=m.history.then.map(t=>`<p>${t}</p>`).join('')+`<h3>Where this is today</h3><p>${m.history.today}</p><h3>What is real</h3><p>${m.history.real}</p>`;$('when').textContent=m.history.when;
   for(const e of document.querySelectorAll('.controls'))e.innerHTML=m.controls.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
-  window.LEDGER={renderer,strike,shove,foes,gap,camera,setQuality,P,T,cam,keys,nets,cols,scene,simulate,draw,frame,mission};
+  window.LEDGER={renderer,strike,shove,foes,gap,camera,setQuality,P,T,cam,keys,nets,cols,scene,simulate,draw,frame,watch,contact,mission};
   for(const [k,get] of Object.entries({quality:()=>quality,state:()=>state,falls:()=>falls,clock:()=>clock}))Object.defineProperty(window.LEDGER,k,{get});
   for(const [k,v] of Object.entries(m.debug||{})){if(k in window.LEDGER||k==='testing')throw new Error('debug name taken: '+k);window.LEDGER[k]=v}
   reset();addEventListener('resize',resize);setQuality(1);show('title');requestAnimationFrame(frame);$('begin').disabled=false;$('begin').textContent='Begin'}
-export {THREE, tint, $, V, clamp, lerp, T, renderer, scene, camera, rnd, mat, M, hash, noise2, fbm, smooth, put, merge, collect, flush, boxGeo, cols, ramps, nets, solid, rod, flag, flags, nameBoard, barrel, crateBox, gable, landMat, surface, grid, SUN, sky, skyMat, atmosphere, makeWater, sun, hemi, person, animate, tomas, mateo, hits, blocked, support, body, moveBody, P, findNet, turn, on, fighter, foes, gap, nearest, canAct, facing, hurtFoe, walkFoe, reel, brawl, spark, foeView, drawFoe, state, falls, clock, wet, frames, quality, tell, near, fail, pass, cam, keys, sound, hush, noiseBed, start, planks, bake};
+export {THREE, tint, $, V, clamp, lerp, T, renderer, scene, camera, rnd, mat, M, hash, noise2, fbm, smooth, put, merge, collect, flush, boxGeo, cols, ramps, nets, solid, rod, flag, flags, nameBoard, barrel, crateBox, gable, landMat, surface, grid, SUN, sky, skyMat, atmosphere, makeWater, sun, hemi, person, animate, tomas, mateo, hits, blocked, support, body, moveBody, P, findNet, turn, on, fighter, foes, gap, nearest, canAct, facing, hurtFoe, walkFoe, reel, brawl, spark, foeView, drawFoe, state, falls, clock, wet, frames, quality, tell, near, cut, fail, pass, cam, keys, sound, hush, noiseBed, start, planks, bake};
