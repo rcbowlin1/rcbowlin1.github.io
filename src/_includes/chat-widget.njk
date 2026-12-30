@@ -24,28 +24,68 @@
 <script>
   (function () {
     var DOG = "Sam";
+    // Newest posts first, filled in at build time, so this never goes stale.
+    var POSTS = [{% for post in collections.posts | reverse %}{ t: {{ post.data.title | dump | safe }}, u: {{ post.url | dump | safe }}, d: {{ (post.data.description or "") | dump | safe }} }{% if not loop.last %},{% endif %}{% endfor %}];
+    function esc(x) { return x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+    function link(p) { return "<a href=\"" + p.u + "\">" + esc(p.t) + "</a>"; }
+
+    // To teach Sam something: add an entry. Facts must already be public on the site.
+    //   words   = single words that point to this answer
+    //   phrases = exact phrases, worth more than words
+    //   chip    = true shows the question as a starter button
     var QA = [
-      { id: "role", q: "What does Ryan do?",
-        keywords: ["do", "role", "job", "who is", "about him", "title", "pm", "product manager", "career"],
-        a: "Senior Product Manager in applied AI. Twelve years shaping the calls leaders make — $1B+ in investment decisions, a $300MM+ partnership, pricing that held up with Walmart's buyers — and now building AI that holds up the same way: 28 of 28 reports through legal review, zero corrections." },
-      { id: "determinism", q: "Agents vs. code — his take?",
-        keywords: ["determin", "agent", "architecture", "autonomous", "philosophy", "vs code", "orchestrat", "when to use ai"],
-        a: "His short version: agents are designed, not prompted. Use deterministic code where the path is knowable, and hand a step to an agent only when the decision space is genuinely open. He wrote it up in <a href=\"/posts/agent-vs-code/\">Agent vs. Code</a> and built a pipeline around it — deterministic core, humans on the judgment calls." },
-      { id: "shipped", q: "What has he shipped?",
-        keywords: ["ship", "built", "build", "product", "project", "worked on", "launch", "experience", "made"],
-        a: "Public ones: Amazon \"Build It\" (shipped three products), Halo Rise, Echo custom silicon, and a Climate Pledge Fund investment. On the build side: a working MCP server, a fail-closed AI pipeline for regulated customer content, and this site's open-source template. See the <a href=\"/work/\">Work</a> and <a href=\"/builds/\">Builds</a> pages for details." },
-      { id: "writing", q: "What has he written?",
-        keywords: ["written", "write", "writing", "post", "blog", "thought", "article", "read"],
-        a: "He writes about AI, work, and the occasional lake trip — like <a href=\"/posts/you-down-with-mcp/\">You down with MCP?</a> and <a href=\"/posts/agent-vs-code/\">Agent vs. Code</a>. They're all on the <a href=\"/thoughts/\">Thoughts page</a>." },
-      { id: "contact", q: "How do I reach him?",
-        keywords: ["reach", "contact", "email", "connect", "get in touch", "hire", "talk", "message", "linkedin", "github"],
-        a: "Email's easiest — <a href=\"mailto:rcbowlin1@gmail.com\">rcbowlin1@gmail.com</a> — or find him on LinkedIn and GitHub. The <a href=\"/connect/\">Connect page</a> lays out a few ways in, whether you want to talk work, kick around an idea, or tell him he's got a bad take." },
+      { id: "role", q: "What does Ryan do?", chip: true,
+        words: ["role", "job", "title", "pm", "manager", "career", "amazon", "ryan", "work", "position", "sustainability"], phrases: ["who is ryan", "about ryan", "ryan do", "he do", "for a living", "for work", "do at amazon", "product manager", "current job", "current role"],
+        a: "Senior Product Manager in applied AI at Amazon. Twelve years shaping the calls leaders make: $1B+ in investment decisions, a $300MM+ partnership, and pricing that held up with Walmart's buyers. Now he builds AI that holds up the same way, with <a href=\"/work/scaling-sustainability-fact-sheets/\">28 of 28 reports</a> through legal review and zero corrections." },
+      { id: "game", q: "What's The Ledger?", chip: true,
+        words: ["game", "gaming", "ledger", "playable", "mission", "gold", "rush", "1849", "videogame"], phrases: ["video game", "the ledger", "gold rush", "san francisco", "i play", "to play", "play it"],
+        a: "It's a 3D browser game Ryan made, set in Gold Rush San Francisco. He built it between Christmas and New Year's because he loves the history in Assassin's Creed. You'll need a computer with a keyboard and mouse. <a href=\"/work/the-ledger/\">Go play it</a>." },
+      { id: "shipped", q: "What has he built?", chip: true,
+        words: ["ship", "shipped", "built", "build", "builds", "product", "project", "launch", "launched", "made", "portfolio", "halo", "echo", "hippo"], phrases: ["worked on", "side project", "build it", "halo rise", "climate pledge"],
+        a: "At Amazon: \"Build It\" (three products shipped), Halo Rise, Echo custom silicon, and a Climate Pledge Fund investment. Those are on the <a href=\"/work/\">Work page</a>. On his own: a browser game, an MCP server, an invoice eval, a live RAG demo, and this site's template. Those are on the <a href=\"/builds/\">Builds page</a>." },
+      { id: "writing", q: "What has he written lately?", chip: true,
+        words: ["written", "write", "writing", "writes", "post", "posts", "blog", "thoughts", "article", "articles", "read", "latest", "newest"], phrases: ["recent post", "blog post"],
+        a: function () { return "His newest posts: " + POSTS.slice(0, 3).map(link).join(", ") + ". They're all on the <a href=\"/thoughts/\">Thoughts page</a>. You can also ask me about a topic and I'll fetch a post if he's written one."; } },
+      { id: "personal", q: "What does he do for fun?", chip: true,
+        words: ["fun", "hobby", "hobbies", "live", "lives", "based", "located", "location", "family", "wife", "son", "kid", "kids", "married", "golf", "hike", "hiking", "cycling", "bike", "fishing", "ski", "skiing", "softball", "sports", "weekend", "home", "arkansas", "personal"], phrases: ["free time", "for fun", "outside of work", "where is he", "from originally"],
+        a: "He's outside as much as he can manage: hiking, cycling, golf, fishing, and skiing. He also plays on a co-ed softball team. He lives in Silicon Valley with his wife and son, by way of the New York metro and Arkansas. More on the <a href=\"/about/\">About page</a>." },
+      { id: "contact", q: "How do I reach him?", chip: true,
+        words: ["reach", "contact", "email", "connect", "hire", "hiring", "talk", "message", "linkedin", "github", "consulting", "consult", "consultant", "invest", "investing", "investor", "startup", "feedback", "available", "phone", "call"], phrases: ["get in touch", "work with him", "open to"],
+        a: "Email's easiest: <a href=\"mailto:rcbowlin1@gmail.com\">rcbowlin1@gmail.com</a>. He's also on <a href=\"https://www.linkedin.com/in/ryan-bowlin/\">LinkedIn</a> and <a href=\"https://github.com/rcbowlin1\">GitHub</a>. He's happy to talk consulting, startup ideas, or why you think he's wrong. See the <a href=\"/connect/\">Connect page</a>." },
+      { id: "history", q: "Where did he work before?",
+        words: ["heineken", "henkel", "advantage", "walmart", "background", "experience", "history", "previous", "previously", "before", "finance", "employer", "company", "companies"], phrases: ["work before", "before amazon", "past jobs", "job history", "work history"],
+        a: "He joined Amazon in 2020 and moved from product finance into product management. Before that: revenue strategy at Heineken USA, revenue management at Henkel, and category management at Advantage Sales &amp; Marketing. The <a href=\"/resume/\">Résumé page</a> has the full story." },
+      { id: "education", q: "Where did he go to school?",
+        words: ["school", "college", "university", "degree", "mba", "education", "study", "studied", "graduate", "kogod", "major"], phrases: ["go to school", "arkansas tech", "american university"],
+        a: "An MBA from American University's Kogod School of Business, focused on data analytics, and a business degree from Arkansas Tech University." },
+      { id: "resume", q: "Can I see his résumé?",
+        words: ["resume", "cv", "pdf", "qualifications", "skills", "strengths", "python", "sql"], phrases: ["curriculum vitae"],
+        a: "Sure. It's on the <a href=\"/resume/\">Résumé page</a>, or you can <a href=\"/ryan-bowlin-resume.pdf\">open the PDF</a>." },
+      { id: "learning", q: "What is he learning?",
+        words: ["learn", "learning", "course", "courses", "class", "training", "certificate", "certification", "badge", "academy", "fluency", "sdlc"], phrases: ["claude academy", "ai fluency"],
+        a: "He's been working through Claude Academy courses and writing up what sticks. See his notes on <a href=\"/posts/help-me-help-you/\">prompting</a>, <a href=\"/posts/4d-framework/\">the 4D framework of AI fluency</a>, and <a href=\"/posts/ai-native-sdlc/\">the AI-native SDLC</a>." },
+      { id: "determinism", q: "Agents vs. code: what's his take?",
+        words: ["deterministic", "determinism", "agent", "agents", "agentic", "architecture", "autonomous", "philosophy", "orchestration", "automation", "automate"], phrases: ["vs code", "versus code", "when to use ai"],
+        a: "His short version: use plain code when you can write down the steps, and use an agent only when the decision is genuinely open. He wrote it up in <a href=\"/posts/agent-vs-code/\">Agent vs. Code</a> and built <a href=\"/work/scaling-sustainability-fact-sheets/\">a pipeline</a> that way, with people on the judgment calls." },
+      { id: "evals", q: "How does he test AI?",
+        words: ["eval", "evals", "evaluate", "evaluation", "test", "testing", "accuracy", "accurate", "quality", "invoice", "invoices", "benchmark"], phrases: ["ai evals"],
+        a: "With evals. He built an invoice agent and a test to grade it. The first version scored 55, and the next scored 90 on invoices it had never seen. The story is in <a href=\"/posts/ai-evals/\">AI Evals</a>, and the code is <a href=\"https://github.com/rcbowlin1/invoice-recon-evals\">on GitHub</a>." },
+      { id: "rag", q: "Does he know RAG?",
+        words: ["rag", "retrieval", "search", "demo"], phrases: ["live demo"],
+        a: "Yes, and there's a demo you can try. It sends look-ups to retrieval and counting questions to code: <a href=\"/work/where-rag-stops/\">Where RAG stops and Code starts</a>." },
+      { id: "mcp", q: "What's his take on MCP?",
+        words: ["mcp", "protocol", "server", "connector"], phrases: ["model context protocol"],
+        a: "He's down with it. He calls it the boring plumbing that makes the interesting stuff possible. Read <a href=\"/posts/you-down-with-mcp/\">the post</a>, or <a href=\"/work/build-your-own-mcp/\">download the tiny server he built</a>." },
+      { id: "site", q: "How did he make this site?",
+        words: ["website", "site", "template", "eleventy"], phrases: ["this website", "this site"],
+        a: "He built it with Claude as a hands-on way to learn. The layout and code are open source, so you can <a href=\"/work/site-template/\">use the template</a> yourself." },
       { id: "meta", q: "Are you a real AI?",
-        keywords: ["real ai", "are you", "how do you work", "rag", "model", "chatbot", "fake", "curated", "llm"],
-        a: "Straight answer: I'm a curated helper, not a live language model. I know a handful of things about Ryan well, and I'll own it when I don't know something. He's building toward a smarter version as the site fills up — he'd rather ship something honest than something that bluffs." }
+        words: ["bot", "chatbot", "robot", "llm", "chatgpt", "claude", "gpt", "sam", "dog", "retriever", "human", "fake", "curated"], phrases: ["real ai", "are you", "who are you", "how do you work", "your name"],
+        a: "Straight answer: I'm Sam, a golden retriever with a list of answers, not a live language model. I run right in your browser, and I'll own it when I don't know something. Here's <a href=\"/posts/honest-chatbot/\">why Ryan built me this way</a>." }
     ];
     var GREETING = "Hi — I'm " + DOG + ", here to help you sniff out any info from the site. I know a handful of things well (and I'll tell you when I don't). Ask me one:";
-    var FALLBACK = "That one I'm still learning — Ryan's still adding to my brain. Try one of these, or reach him on the <a href=\"/connect/\">Connect page</a>.";
+    var FALLBACK = "I don't have that one yet. Try one of these, or ask Ryan on the <a href=\"/connect/\">Connect page</a>.";
+    var UNSURE = "I'm not sure I caught that. Did you mean one of these?";
 
     var fab = document.getElementById("chat-fab");
     var panel = document.getElementById("chat-panel");
@@ -64,39 +104,61 @@
       log.appendChild(d);
       log.scrollTop = log.scrollHeight;
     }
-    function renderChips() {
+    function renderChips(items) {
       chips.innerHTML = "";
-      QA.forEach(function (item) {
+      items.forEach(function (item) {
         var b = document.createElement("button");
         b.type = "button";
         b.className = "chat-chip";
         b.textContent = item.q;
-        b.addEventListener("click", function () { answerById(item.id); });
+        b.addEventListener("click", function () { bubble(item.q, "user"); reply(item); });
         chips.appendChild(b);
       });
     }
-    function answerById(id) {
-      var item = QA.filter(function (x) { return x.id === id; })[0];
-      if (!item) return;
-      bubble(item.q, "user");
-      setTimeout(function () { bubble(item.a, "bot"); }, 180);
+    var STARTERS = QA.filter(function (x) { return x.chip; });
+    function say(html) { setTimeout(function () { bubble(html, "bot"); }, 180); }
+    function reply(item) { say(typeof item.a === "function" ? item.a() : item.a); }
+
+    // Matching: whole words only, so "does he golf" can't match on the "do" in "does".
+    var SKIP = " a an and are at be can could did do does for from had has have he her him his how i in is it its know like me my of on or our she so tell than that the their them there they this to us was we were what when where which who why will with would you your about any some get got give please ryans ai ";
+    function clean(x) {
+      return " " + x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/['’]s\b/g, "").replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim() + " ";
+    }
+    function stem(w) { return w.length > 4 ? w.replace(/(ing|ed|es|s)$/, "") : w.length > 3 ? w.replace(/s$/, "") : w; }
+    function wordsOf(x) { return clean(x).trim().split(" ").filter(function (w) { return w && SKIP.indexOf(" " + w + " ") === -1; }); }
+    function rank(text) {
+      var c = clean(text), ws = wordsOf(text).map(stem);
+      return QA.map(function (item) {
+        var score = 0, own = item.words.map(stem);
+        // "ryan" and "work" show up in all kinds of questions, so they only break ties.
+        ws.forEach(function (w) { if (own.indexOf(w) !== -1) score += (w === "ryan" || w === "work" || w === "amazon") ? 0.5 : 2; });
+        item.phrases.forEach(function (p) { if (c.indexOf(" " + p) !== -1) score += p === "ryan do" || p === "he do" ? 1 : 3; });
+        return { item: item, score: score };
+      }).filter(function (r) { return r.score > 0; }).sort(function (a, b) { return b.score - a.score; });
+    }
+    // Posts whose title or summary mentions what was asked.
+    function findPosts(text) {
+      var ws = wordsOf(text).map(stem).filter(function (w) { return w.length > 2 && w !== "ryan" && w !== "think" && w !== "work"; });
+      return POSTS.map(function (p) {
+        var t = wordsOf(p.t).map(stem), d = wordsOf(p.d).map(stem), n = 0;
+        ws.forEach(function (w) { n += t.indexOf(w) !== -1 ? 2 : d.indexOf(w) !== -1 ? 1 : 0; });
+        return { p: p, n: n };
+      }).filter(function (r) { return r.n > 0; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 2).map(function (r) { return r.p; });
     }
     function answerText(text) {
-      var t = text.toLowerCase();
-      var best = null, bestScore = 0;
-      QA.forEach(function (item) {
-        var score = 0;
-        item.keywords.forEach(function (k) { if (t.indexOf(k) !== -1) score++; });
-        if (score > bestScore) { bestScore = score; best = item; }
-      });
       bubble(text, "user");
-      setTimeout(function () { bubble(bestScore > 0 ? best.a : FALLBACK, "bot"); }, 180);
+      var r = rank(text), top = r[0], posts = findPosts(text);
+      if (top && top.score >= 2) { renderChips(STARTERS); return reply(top.item); }
+      if (posts.length) { renderChips(STARTERS); return say("Ryan's written about that: " + posts.map(link).join(" and ") + "."); }
+      if (top && top.score >= 1) { renderChips(STARTERS); return reply(top.item); }
+      if (top) { renderChips(r.slice(0, 2).map(function (x) { return x.item; }).concat(STARTERS).filter(function (x, i, all) { return all.indexOf(x) === i; }).slice(0, 4)); return say(UNSURE); }
+      renderChips(STARTERS); say(FALLBACK);
     }
     function openPanel() {
       panel.removeAttribute("hidden");
       fab.setAttribute("aria-expanded", "true");
       fab.classList.add("is-open");
-      if (!started) { started = true; bubble(GREETING, "bot"); renderChips(); }
+      if (!started) { started = true; bubble(GREETING, "bot"); renderChips(STARTERS); }
       setTimeout(function () { input.focus(); }, 50);
     }
     function closePanel() {
