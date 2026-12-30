@@ -1,0 +1,7 @@
+/* Paper that the player reads or draws on, shown close up. The sheet hangs below the world, and view() points the camera at it. */
+import {THREE,V,scene,camera} from './engine.js';
+export function sheet(w=1024,h=640,desk=0x4a3222){const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;const flat=o=>new THREE.MeshBasicMaterial({toneMapped:false,fog:false,...o}),g=new THREE.Group();
+  const back=new THREE.Mesh(new THREE.PlaneGeometry(9,6),flat({color:desk}));back.position.z=-.05;g.add(back,new THREE.Mesh(new THREE.PlaneGeometry(w/1024*2.6,h/1024*2.6),flat({map:t})));g.position.set(0,-90,0);g.visible=false;scene.add(g);
+  return{c,ctx:c.getContext('2d'),g,changed(){t.needsUpdate=true},view(){camera.position.copy(g.position).add(V(0,.06,2.5));camera.lookAt(g.position.x,g.position.y+.06,g.position.z);return true}}}
+// old paper with stains and a torn-looking edge. Same marks each time
+export function parchment(g,w,h,tone='#ead9b0'){let n=5;const r=()=>(n=(n*16807)%2147483647)/2147483647;g.fillStyle=tone;g.fillRect(0,0,w,h);for(let i=0;i<70;i++){g.fillStyle=`rgba(${120+r()*50|0},${85+r()*30|0},40,.045)`;g.beginPath();g.ellipse(r()*w,r()*h,20+r()*110,14+r()*70,r()*3,0,7);g.fill()}g.strokeStyle='rgba(90,60,30,.55)';g.lineWidth=7;g.strokeRect(5,5,w-10,h-10);for(const x of [w/3,w*2/3]){g.fillStyle='rgba(90,60,30,.1)';g.fillRect(x-2,0,4,h)}}

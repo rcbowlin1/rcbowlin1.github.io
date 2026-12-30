@@ -64,6 +64,7 @@ const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 let bins=new Map();const DETAIL=new Set([M.rope,M.ratline,M.iron,M.brass,M.glass,M.scrub,M.oak,M.deck,M.cloth]);camera.layers.enable(1);
 function put(m,geo,x=0,y=0,z=0,rx=0,ry=0,rz=0){
   // a wooden roof: boards on the two gable ends, shingles on the slopes
+  if(geo.userData.gable&&m!==M.tent&&m!==M.sail&&m!==M.canvas){const {w,d}=geo.userData,b=new THREE.PlaneGeometry(w,d);b.rotateX(Math.PI/2);put(m===M.wood?M.varnish:m,b,x,y,z,rx,ry,rz)}
   if(geo.userData.gable&&m===M.wood)return[[0,6,M.wood],[6,18,M.shingle]].forEach(([a,b,q])=>{const g=new THREE.BufferGeometry();for(const k of ['position','normal','uv']){const s=geo.attributes[k];g.setAttribute(k,new THREE.BufferAttribute(s.array.slice(a*s.itemSize,b*s.itemSize),s.itemSize))}put(q,g,x,y,z,rx,ry,rz)});
   const g=geo.index?geo.toNonIndexed():geo;
   g.applyMatrix4(new THREE.Matrix4().compose(V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),V(1,1,1)));
@@ -101,7 +102,7 @@ let mission=null;
 const flags=[];
 function flag(kind,x,y,z){
   const c=document.createElement('canvas');c.width=192;c.height=112;const g=c.getContext('2d'),R=(f,a,b,w,h)=>{g.fillStyle=f;g.fillRect(a,b,w,h)};
-  if(kind==='us'||kind==='us29'){for(let i=0;i<13;i++)R(i%2?'#fff':'#b5282e',0,i*8.62,192,8.7);R('#25396e',0,0,82,60);g.fillStyle='#fff';if(kind==='us29'){[8,7,7,7].forEach((n,j)=>{for(let i=0;i<n;i++){g.beginPath();g.arc(41+(i-(n-1)/2)*9.6,9+j*14,2.7,0,7);g.fill()}})}else for(let i=0;i<30;i++){g.beginPath();g.arc(9+(i%6)*13,8+Math.floor(i/6)*11,2.7,0,7);g.fill()}}
+  if(kind.startsWith('us')){for(let i=0;i<13;i++)R(i%2?'#fff':'#b5282e',0,i*8.62,192,8.7);R('#25396e',0,0,82,60);g.fillStyle='#fff';if(kind==='us29'){[8,7,7,7].forEach((n,j)=>{for(let i=0;i<n;i++){g.beginPath();g.arc(41+(i-(n-1)/2)*9.6,9+j*14,2.7,0,7);g.fill()}})}else if(kind==='us31'){[7,6,6,6,6].forEach((n,j)=>{for(let i=0;i<n;i++){g.beginPath();g.arc(41+(i-(n-1)/2)*11.4,8+j*11,2.7,0,7);g.fill()}})}else for(let i=0;i<30;i++){g.beginPath();g.arc(9+(i%6)*13,8+Math.floor(i/6)*11,2.7,0,7);g.fill()}}
   else if(kind==='fr'){R('#2a4a9a',0,0,64,112);R('#fff',64,0,64,112);R('#c8312f',128,0,64,112)}
   else{R('#fff',0,0,192,56);R('#c8312f',0,56,192,56);R('#2a4a9a',0,0,64,56);g.fillStyle='#fff';g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?8:19;g.lineTo(32+Math.cos(a)*q,28+Math.sin(a)*q)}g.fill()}
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
@@ -113,7 +114,7 @@ function nameBoard(text,port,x,y,z,ry){const c=document.createElement('canvas');
 const barrel=(x,y,z,i)=>{put(M.wood,new THREE.LatheGeometry([[0,0],[.29,0],[.36,.24],[.385,.48],[.36,.72],[.29,.95],[.27,.93],[0,.91]].map(p=>new THREE.Vector2(...p)),14),x,y,z);for(const [h,q] of [[.1,.335],[.3,.38],[.65,.38],[.85,.335]])put(M.iron,new THREE.CylinderGeometry(q,q,.055,14,1,true),x,y+h,z);cols.push({x0:x-.33,x1:x+.33,y0:y,y1:y+.95,z0:z-.33,z1:z+.33,ship:i,nocam:true})};
 const crateBox=(x,y,z,s,i)=>{solid(M.pale,x-s/2,x+s/2,y,y+s,z-s/2,z+s/2,{ship:i,nocam:true});const h=s/2,t=s*.09;for(const a of [-1,1])for(const b of [-1,1]){put(M.shack,boxGeo(t,s,t),x+a*h,y+h,z+b*h);put(M.shack,boxGeo(s+t,t,t),x,y+h+a*h*.97,z+b*h);put(M.shack,boxGeo(t,t,s+t),x+b*h,y+h+a*h*.97,z)}};
 function gable(w,h,d){const a=w/2,b=d/2,t=[[-a,0,b],[a,0,b],[0,h,b],[a,0,-b],[-a,0,-b],[0,h,-b],[a,0,b],[a,0,-b],[0,h,-b],[a,0,b],[0,h,-b],[0,h,b],[-a,0,-b],[-a,0,b],[0,h,b],[-a,0,-b],[0,h,b],[0,h,-b]],g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(t.flat(),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(t.flatMap((p,i)=>i<6?[p[0]/3,p[1]/1.3]:[p[2]/2.6,p[1]/h*Math.hypot(a,h)/2.6]),2));g.computeVertexNormals();g.userData.gable=true;return g}
+  g.setAttribute('position',new THREE.Float32BufferAttribute(t.flat(),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(t.flatMap((p,i)=>i<6?[p[0]/3,p[1]/1.3]:[p[2]/2.6,p[1]/h*Math.hypot(a,h)/2.6]),2));g.computeVertexNormals();Object.assign(g.userData,{gable:true,w,d});return g}
 const tint=new THREE.Color(); // colour of the vertex being shaded in grid()
 const landMat=new THREE.MeshStandardMaterial({color:0xe2e2e2,vertexColors:true,roughness:1});
 // ground detail, worked out per pixel near the camera: patches, grit and pebbles on dirt, blades of light and dark on grass
@@ -127,10 +128,12 @@ float gPeb(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float r=gH(i+7.);vec2 o=(vec2(g
 float gClose,gGreen;`).replace('#include <color_fragment>',`#include <color_fragment>
 {float d=length(vGround-cameraPosition);gClose=smoothstep(60.,5.,d);float mid=smoothstep(300.,30.,d);vec2 p=vGround.xz;gGreen=smoothstep(-.02,.1,diffuseColor.g-diffuseColor.r);
  float k=1.+mid*(gF(p*.33)-.5)*.42+gClose*(gF(p*2.4)-.5)*.34;
- float grit=(gN(p*17.)-.5)*.3+(gN(p*41.)-.5)*.16,blades=(gN(vec2(p.x*26.+gN(p*3.)*5.,p.y*7.))-.5)*.75;
- k+=gClose*mix(grit,blades,gGreen);float peb=max(gPeb(p*2.7),gPeb(p*6.1+4.))*(1.-gGreen)*gClose;
+ // each detail fades out before it gets smaller than two screen pixels, or it turns into flickering grain
+ vec2 fw=fwidth(p);float w=max(fw.x,fw.y);
+ float grit=(gN(p*17.)-.5)*.24*smoothstep(.5,.15,w*17.)+(gN(p*41.)-.5)*.1*smoothstep(.5,.15,w*41.),blades=(gN(p*5.)-.5)*.2*smoothstep(.5,.15,w*5.)+(gN(vec2(p.x*20.+gN(p*3.)*4.,p.y*8.))-.5)*.26*smoothstep(.5,.15,w*20.);
+ k+=gClose*mix(grit,blades,gGreen);float peb=max(gPeb(p*2.7)*smoothstep(.3,.1,w*2.7),gPeb(p*6.1+4.)*smoothstep(.3,.1,w*6.1))*(1.-gGreen)*gClose;
  diffuseColor.rgb*=k;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.32+vec3(.012),peb*.8);}`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-if(gClose>.01){vec2 p=vGround.xz*3.1;float e=.18,h=gF(p);vec2 g=vec2(gF(p+vec2(e,0.))-h,gF(p+vec2(0.,e))-h)/e;normal=normalize(normal-gClose*(.3+.25*gGreen)*(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz);}`)};
+if(gClose>.01){vec2 p=vGround.xz*3.1;float e=.18,h=gF(p);vec2 g=vec2(gF(p+vec2(e,0.))-h,gF(p+vec2(0.,e))-h)/e;normal=normalize(normal-gClose*smoothstep(.6,.2,max(fwidth(p.x),fwidth(p.y)))*(.3-.12*gGreen)*(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz);}`)};
 function surface(pos,idx,col){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
   const o=new THREE.Mesh(g,landMat);scene.add(o);return o}
 const grid=(nx,ny,at,shade)=>{const pos=[],col=[],idx=[];for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const p=at(i/nx,j/ny);pos.push(...p);shade(p,i/nx,j/ny);col.push(tint.r,tint.g,tint.b)}
@@ -155,18 +158,19 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,unif
   }`});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(4000,40,20),skyMat);sky.frustumCulled=false;scene.add(sky);
 const hemi=new THREE.HemisphereLight(0xcfe6f5,0x8a7a5c,.75);scene.add(hemi);
-// time of day: sky colours, fog, sun and ambient light in one call. Call it once, before the first frame
+// time of day: sky colours, fog, sun and ambient light in one call. A mission can call it again to move from day to night
+const seaTint=new THREE.Color(0x1a7f96),seaSun=new THREE.Color(0xfff0cf);
 function atmosphere(a={}){const u=skyMat.uniforms;for(const k of ['top','glow','dark','lite'])if(a[k])u[k].value.setRGB(...a[k]);for(const k of ['disc','stars'])if(k in a)u[k].value=a[k];
   const f=new THREE.Color(a.fog??0xbfd9e6);u.hor.value.copy(a.horizon?new THREE.Color(...a.horizon):f);scene.background=f;scene.fog=new THREE.Fog(f,a.near??140,a.far??4300);
   if(a.sunDir)SUN.set(...a.sunDir).normalize();sun.color.set(a.sun??0xfff0d2);sun.intensity=a.sunPower??3.1;hemi.color.set(a.above??0xcfe6f5);hemi.groundColor.set(a.below??0x8a7a5c);hemi.intensity=a.ambient??.75;
-  const s2=new THREE.Scene();s2.add(new THREE.Mesh(new THREE.SphereGeometry(40,24,12),skyMat));scene.environment=new THREE.PMREMGenerator(renderer).fromScene(s2).texture;scene.environmentIntensity=a.env??.62;renderer.toneMappingExposure=a.exposure??1}
+  if(!a.baked){const s2=new THREE.Scene();s2.add(new THREE.Mesh(new THREE.SphereGeometry(40,24,12),skyMat));a.baked=new THREE.PMREMGenerator(renderer).fromScene(s2).texture}scene.environment=a.baked;scene.environmentIntensity=a.env??.62;renderer.toneMappingExposure=a.exposure??1;seaTint.set(a.sea??0x1a7f96);seaSun.set(a.seaSun??0xfff0cf)}
 // water: planar reflections over a ripple map built from tiling sine waves
 function rippleMap(){const n=256,H=new Float32Array(n*n),w=[];for(let i=0;i<34;i++){const a=rnd()*6.28,f=2+Math.floor(rnd()*rnd()*26);w.push([Math.round(Math.cos(a)*f),Math.round(Math.sin(a)*f),rnd()*6.28,1/(f*.9)])}
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){let v=0;for(const [a,b,p,m] of w)v+=Math.sin((a*x+b*y)/n*6.28319+p)*m;H[y*n+x]=v}
   const d=new Uint8Array(n*n*4),q=(x,y)=>H[((y+n)%n)*n+(x+n)%n];for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=V((q(x-1,y)-q(x+1,y))*3.2,(q(x,y-1)-q(x,y+1))*3.2,1).normalize(),i=(y*n+x)*4;d[i]=v.x*127+128;d[i+1]=v.y*127+128;d[i+2]=v.z*127+128;d[i+3]=255}
   const t=new THREE.DataTexture(d,n,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;return t}
 function makeWater(){const water=new Water(new THREE.PlaneGeometry(9000,9000),{textureWidth:512,textureHeight:512,waterNormals:rippleMap(),sunDirection:SUN,sunColor:0xfff0cf,waterColor:0x1a7f96,distortionScale:1.1,fog:true});
-water.rotation.x=-Math.PI/2;water.material.uniforms.size.value=2.2;water.material.fragmentShader=water.material.fragmentShader.replace('rf0 = 0.3','rf0 = 0.05');scene.add(water);
+water.rotation.x=-Math.PI/2;water.material.uniforms.size.value=2.2;water.material.uniforms.waterColor.value=seaTint;water.material.uniforms.sunColor.value=seaSun;water.material.fragmentShader=water.material.fragmentShader.replace('rf0 = 0.3','rf0 = 0.05');scene.add(water);
 const mirror=water.onBeforeRender;water.onBeforeRender=(...a)=>{if(quality>0||frames%3===0)mirror(...a)};return water}
 let frames=0;
 function skyMove(t){skyMat.uniforms.t.value=t;sky.position.set(camera.position.x,0,camera.position.z);
@@ -185,9 +189,9 @@ const POSED={fists:1,jabL:1,jabR:1,hook:1,block:1,windup:1,punch:1,hit:1};
 function person({coat,shirt=0xf3ead6,pants,hat,brim=.3,skin=0xb9835a,sash,scarf,hair=0x20150f,tash=false,skirt}){
   const g=new THREE.Group(),b=new THREE.Group();g.add(b);
   const part=(geo,c,x,y,z,to=b)=>{const o=new THREE.Mesh(geo,skinMat(c));o.position.set(x,y,z);o.castShadow=true;to.add(o);return o};
-  const turned=pts=>new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(...p)),20);
+  const turned=(pts,n=20)=>{const up=pts.reduce((s,p,i)=>s+(i?(p[0]+pts[i-1][0])*(p[1]-pts[i-1][1]):0),0)>=0;return new THREE.LatheGeometry((up?pts:[...pts].reverse()).map(p=>new THREE.Vector2(...p)),n)}; // seen from outside whichever way the outline runs
   part(turned([[.17,.86],[.185,.98],[.215,1.14],[.235,1.28],[.22,1.37],[.15,1.435],[.06,1.46]]),coat,0,0,0).scale.z=.68;       // jacket
-  part(turned([[.05,.9],[.075,1.1],[.1,1.3],[.05,1.42]]),shirt,0,0,-.098).scale.z=.72;                                            // shirt front
+  part(turned([[.05,.9],[.075,1.1],[.1,1.3],[.05,1.42]]),shirt,0,0,-.112).scale.z=.72;                                            // shirt front
   part(turned([[.165,.79],[.19,.84],[.19,.92],[.17,.96]]),sash??pants,0,0,0).scale.z=.74;
   part(new THREE.SphereGeometry(.17,16,10),pants,0,.8,0).scale.set(1,.7,.75);
   part(new THREE.CylinderGeometry(.055,.065,.12,10),skin,0,1.47,0);if(scarf){const s=part(new THREE.TorusGeometry(.078,.034,8,16),scarf,0,1.445,-.01);s.rotation.x=Math.PI/2}
@@ -315,7 +319,7 @@ function turn(to,dt,k){let d=(to-P.face)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;i
 /* ---------- 5. Fighting ---------- */
 /* Fighting. Everyone uses the same rules: thieves wind up before they swing, a punch that lands breaks
    the wind-up, a block staggers the man who threw it. Only one thief swings at a time */
-const fighter=(b,o={})=>Object.assign(b,{hp:T.thiefHealth,stun:0,cool:0,wind:0,punch:0,out:false,gone:false,flung:false,face:0,speed:0,hitT:0},o);
+const fighter=(b,o={})=>Object.assign(b,{max:o.hp??T.thiefHealth,hp:T.thiefHealth,stun:0,cool:0,wind:0,punch:0,out:false,gone:false,flung:false,face:0,speed:0,hitT:0},o);
 const foes=()=>mission.foes().filter(b=>!b.out);
 const gap=b=>Math.abs(b.p.y-P.p.y)<1.4?Math.hypot(b.p.x-P.p.x,b.p.z-P.p.z):99;
 const nearest=d=>foes().filter(b=>gap(b)<d).sort((a,b)=>gap(a)-gap(b))[0];
@@ -361,11 +365,13 @@ function brawl(b,dt,detour){const l=gap(b);b.face=Math.atan2(-(P.p.x-b.p.x),-(P.
 let freeze=0;const sparks=[];{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.translate(32,32);g.fillStyle='#fff';g.beginPath();for(let i=0;i<16;i++){const q=i%2?9:30;g.lineTo(Math.cos(i*Math.PI/8)*q,Math.sin(i*Math.PI/8)*q)}g.fill();const t=new THREE.CanvasTexture(c);
   for(let i=0;i<3;i++){const o=new THREE.Sprite(new THREE.SpriteMaterial({map:t,color:0xffe9b0,transparent:true,depthTest:false,fog:false}));o.visible=false;o.life=0;scene.add(o);sparks.push(o)}}
 function spark(p){const o=sparks.sort((a,b)=>a.life-b.life)[0];o.life=.16;o.visible=true;o.material.rotation=Math.random()*3;o.position.set(lerp(P.p.x,p.x,.75),p.y+1.4,lerp(P.p.z,p.z,.75))}
-// small health bar over a man who has been hit
-function foeView(m){const mk=c=>{const o=new THREE.Sprite(new THREE.SpriteMaterial({color:c,fog:false,depthTest:false}));o.center.set(0,.5);scene.add(o);return o};return{m,bg:mk(0x14222d),fg:mk(0xff5a3c)}}
+// small health bar over a man who has been hit. It shows only while the mission lists him as someone to fight
+const bars=[];function foeView(m){const mk=c=>{const o=new THREE.Sprite(new THREE.SpriteMaterial({color:c,fog:false,depthTest:false}));o.visible=false;bars.push(o);o.center.set(0,.5);scene.add(o);return o};return{m,bg:mk(0x14222d),fg:mk(0xff5a3c)}}
 const poseOf=b=>b.out?'out':b.hitT>0?'hit':b.stun>0?'down':b.punch>0?'punch':b.wind>0?'windup':gap(b)<4&&b.speed<4?'fists':'ground';
+// every bar starts each frame hidden, so one can never hang in the air after its man has left
+function drawMission(...a){for(const b of bars)b.visible=false;mission.draw(...a)}
 function drawFoe(v,b,dt,carry){const {m}=v;m.g.visible=!b.gone;m.g.position.copy(b.p);m.g.rotation.y=b.face;animate(m,poseOf(b),b.speed,dt,false,carry);drawBar(v,b)}
-function drawBar({bg,fg},b){const show=state==='play'&&!b.out&&gap(b)<9&&(b.hp<T.thiefHealth||gap(b)<4),f=clamp(b.hp/T.thiefHealth,0,1),r=V(1,0,0).applyQuaternion(camera.quaternion);
+function drawBar({bg,fg},b){const show=state==='play'&&foes().includes(b)&&gap(b)<9&&(b.hp<b.max||gap(b)<4),f=clamp(b.hp/b.max,0,1),r=V(1,0,0).applyQuaternion(camera.quaternion);
   bg.visible=fg.visible=show;if(!show)return;bg.scale.set(.86,.13,1);fg.scale.set(.8*f+.001,.075,1);bg.position.copy(b.p).add(V(0,2.08,0)).addScaledVector(r,-.43);fg.position.copy(b.p).add(V(0,2.08,0)).addScaledVector(r,-.4);fg.material.color.set(b.wind>0?0xffd34a:0xff5a3c);bg.renderOrder=5;fg.renderOrder=6}
 /* ---------- 6. Mission flow ---------- */
 let state='title',falls=0,clock=0,line=0,wet=0,taught=false;
@@ -382,7 +388,7 @@ function nextLine(){if(++line>=mission.talk.length)play();else say()}
 function unlock(){if(document.pointerLockElement)document.exitPointerLock()}
 function fail(why){if(state!=='play')return;state='fail';$('why').textContent=why;show('fail');unlock();sound('bell');$('retry').focus({preventScroll:true})}
 function pass(){state='pass';const m=Math.floor(clock/60),s=String(Math.floor(clock%60)).padStart(2,'0');
-  $('passBody').innerHTML=mission.passHtml();$('stats').textContent=`Time ${m}:${s}. ${mission.stats()}`;show('pass');unlock();sound('bell');$('again').focus({preventScroll:true})}
+  $('passBody').innerHTML=mission.passHtml();$('stats').textContent=`Time ${m}:${s}. ${mission.stats()}`;show('pass');unlock();sound('bell');window.setTimeout(()=>{if(state==='pass')$('next').focus({preventScroll:true})},900)}
 function pause(){if(state!=='play')return;state='pause';show('pause');unlock()}
 function splash(){if(wet>0)return;falls++;wet=1.1;sound('splash');$('fade').style.opacity=1}
 // cut to black for a second. mission.respawn() then says where Tomás stands
@@ -406,6 +412,7 @@ function clearTo(a,b){ // fraction of a..b before the camera would enter somethi
 function updateCamera(dt,t){
   if(state==='title'){mission.titleCam(t);return}
   if(state==='talk'){mission.talkCam();return}
+  if(mission.view?.(dt,t))return; // a mission can hold the camera on something close, such as papers on a wall
   cam.idle+=dt;
   const turnK=1.9*dt;look((on('ArrowLeft')-on('ArrowRight'))*turnK,(on('ArrowUp')-on('ArrowDown'))*turnK*.7,true);
   if(P.mode==='climb'&&cam.idle>.6){let d=(faceNet(P.net)-cam.yaw)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;cam.yaw+=d*Math.min(1,2.5*dt)}
@@ -477,7 +484,7 @@ function draw(dt,t){
   if(live||state==='talk')animate(tomas,P.riding?'ride':P.push>0?'shove':P.stun>0?'hit':P.atk>0?['jabL','jabR','hook'][P.combo]:P.block&&!P.carry&&P.mode==='move'?'block':P.mode==='climb'?'climb':P.mode==='mantle'?'climb':P.ground?nearest(3.2)&&!P.carry&&sp<4.5?'fists':'ground':'air',live?(P.mode==='mantle'?4:sp):0,dt,P.crouch,P.carry&&P.push<=0);
   if(live&&(P.ground||P.mode==='climb')&&(stride+=sp*dt)>(P.mode==='climb'?.9:1.75)){stride=0;sound(P.mode==='climb'?'rope':'step')}
   for(const o of sparks){o.life-=dt;o.visible=o.life>0;const q=1.1-Math.max(0,o.life)*3;o.scale.set(q,q,1)}
-  mission.draw(dt,t,live);
+  drawMission(dt,t,live);
   updateCamera(dt,t);if(live)updateHud();
   const c=state==='title'?mission.titleFocus:P.p;sun.target.position.set(c.x,c.y,c.z-5);sun.position.set(c.x,c.y,c.z-5).addScaledVector(SUN,62);
   if(quality>1)composer.render();else renderer.render(scene,camera)}
@@ -510,4 +517,4 @@ function start(m){mission=m;document.title='The Ledger: '+m.title;$('name').text
   for(const [k,get] of Object.entries({quality:()=>quality,state:()=>state,falls:()=>falls,clock:()=>clock}))Object.defineProperty(window.LEDGER,k,{get});
   for(const [k,v] of Object.entries(m.debug||{})){if(k in window.LEDGER||k==='testing')throw new Error('debug name taken: '+k);window.LEDGER[k]=v}
   reset();addEventListener('resize',resize);setQuality(1);show('title');requestAnimationFrame(frame);$('begin').disabled=false;$('begin').textContent='Begin'}
-export {THREE, tint, $, V, clamp, lerp, T, renderer, scene, camera, rnd, mat, M, hash, noise2, fbm, smooth, put, merge, collect, flush, boxGeo, cols, ramps, nets, solid, rod, flag, flags, nameBoard, barrel, crateBox, gable, landMat, surface, grid, SUN, sky, skyMat, atmosphere, makeWater, sun, hemi, person, animate, tomas, mateo, hits, blocked, support, body, moveBody, P, findNet, turn, on, fighter, foes, gap, nearest, canAct, facing, hurtFoe, walkFoe, reel, brawl, spark, foeView, drawFoe, state, falls, clock, wet, frames, quality, tell, near, cut, fail, pass, cam, keys, sound, hush, noiseBed, start, planks, bake};
+export {THREE, tint, $, V, clamp, lerp, T, renderer, scene, camera, rnd, mat, M, hash, noise2, fbm, smooth, put, merge, collect, flush, boxGeo, cols, ramps, nets, solid, rod, flag, flags, nameBoard, barrel, crateBox, gable, landMat, surface, grid, SUN, sky, skyMat, atmosphere, makeWater, sun, hemi, person, animate, tomas, mateo, hits, blocked, support, body, moveBody, P, findNet, turn, on, fighter, foes, gap, nearest, canAct, facing, hurtFoe, walkFoe, reel, brawl, spark, foeView, drawFoe, state, falls, clock, wet, frames, quality, tell, near, cut,splash, fail, pass, cam, keys, sound, hush, noiseBed, start, planks, bake};

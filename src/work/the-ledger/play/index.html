@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Ledger</title>
-<meta name="description" content="A playable third-person 3D browser game set in Gold Rush San Francisco, 1849 to 1851. Three missions: save a boy from the great fire of May 1851 and chase an arsonist, rescue people from the Christmas Eve fire on Portsmouth Square before dawn, and cross a cove of abandoned ships ahead of thieves. Stylised low-poly look with climbing, fist fights and spreading fire. Needs a keyboard and mouse.">
+<meta name="description" content="A playable third-person 3D browser game set in Gold Rush San Francisco, 1848 to 1851. Twelve missions: carry letters into town as news of gold breaks, cross a cove of abandoned ships, fight the Christmas Eve fire of 1849, go undercover in Sydney-Town, and save a boy from the great fire of May 1851. Built with Three.js.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Barlow+Condensed:wght@500;600;700&family=La+Belle+Aurore&display=swap">
 <style>
 :root{--paper:#f1e8d2;--ink:#1d2730;--red:#d9442b;--gold:#ffc857;--glass:rgba(13,27,38,.72);--ui:"Barlow Condensed","Arial Narrow",sans-serif}
@@ -21,7 +21,7 @@ canvas{position:fixed;inset:0;display:block}
 .track{position:relative;height:5px;border-radius:3px;background:rgba(255,255,255,.28);margin-top:12px}
 .track i{position:absolute;top:50%;width:17px;height:17px;margin:-8.5px;border-radius:50%;border:3px solid #fff}
 #youBar{background:#2f9fd0}#raceBar{background:var(--red)}
-#prompt{left:0;right:0;bottom:18%;text-align:center;font-size:25px;font-weight:600;text-shadow:0 1px 6px #04141f,0 0 2px #04141f}
+#prompt{left:6%;right:6%;white-space:pre-line;line-height:1.35;bottom:18%;text-align:center;font-size:25px;font-weight:600;text-shadow:0 1px 6px #04141f,0 0 2px #04141f}
 #say{left:50%;transform:translateX(-50%);bottom:7%;width:min(680px,90vw);text-align:center;font-size:23px;text-shadow:0 1px 6px #04141f,0 0 3px #04141f}
 #mark{left:0;top:0;font-size:19px;font-weight:700;text-align:center;width:70px;margin:-38px 0 0 -35px;text-shadow:0 0 5px #04141f,0 0 2px #04141f}
 #mark:before{content:"";display:block;width:14px;height:14px;margin:0 auto 5px;background:var(--gold);outline:2px solid #14222d;transform:rotate(45deg)}
@@ -64,6 +64,7 @@ button:hover{background:#ffd98a}button:focus-visible,select:focus-visible{outlin
 button:disabled{opacity:.65;cursor:default}button.quiet{background:none;color:inherit;text-decoration:underline}
 select{font-size:19px;padding:6px 12px;min-height:44px;background:#e8eef2}
 .hand{font:23px/1.35 "La Belle Aurore",cursive}
+#pass .flow{position:sticky;bottom:-24px;margin:0 -8px -20px;padding:10px 8px 20px;background:var(--paper);display:flex;flex-wrap:wrap;gap:4px}#pass .flow .quiet{font-size:20px;padding:10px 12px}
 #talk{position:fixed;left:max(4vw,50vw - 430px);right:max(4vw,50vw - 430px);bottom:26px;display:none;background:rgba(13,27,38,.88);border-radius:8px;padding:16px 30px 18px;font-size:27px;line-height:1.25;min-height:140px;cursor:pointer}
 #talk.on{display:block}
 #who{color:var(--gold);font-size:21px;font-weight:700}
@@ -121,7 +122,8 @@ label{display:block;margin:0 0 16px}input[type=range]{width:100%;accent-color:va
 <div id="pass" class="panel"><div class="sheet">
   <h2 id="passTitle"></h2><div class="hand" id="passBody"></div>
   <p id="stats"></p>
-  <button id="again">Play again</button> <button class="quiet leave">Main menu</button>
+  <p id="last" hidden></p>
+  <div class="flow"><button id="next">Next mission</button> <button id="again" class="quiet">Play again</button> <button class="quiet leave">Main menu</button></div>
 </div></div>
 
 <script>
@@ -135,7 +137,9 @@ const $=i=>document.getElementById(i),esc=t=>t.replace(/[&<>"]/g,c=>`&#${c.charC
 const where=id=>{try{history.pushState(null,'',id?'#'+id:location.pathname+location.search)}catch{}};
 // a mission can only be left by loading the page again. The note in sessionStorage covers pages that lose their # part
 const go=id=>{try{sessionStorage.setItem('mission',id||'')}catch{}where(id);location.reload()};
-async function load(id){$('menu').hidden=true;$('title').classList.add('on');$('name').textContent=levels.find(l=>l.id===id).title;$('intro').textContent='';
+// the finish screen leads to the next playable level in date order. After the newest one it names the level that is coming
+function flow(id){const i=levels.findIndex(l=>l.id===id),n=levels.slice(i+1).find(l=>l.id),soon=levels.slice(i+1)[0];if(n){$('next').textContent='Next: '+n.title;$('next').onclick=()=>go(n.id)}else{$('next').textContent='Main menu';$('next').onclick=()=>go('');$('pass').querySelector('.leave').hidden=true;$('last').hidden=false;$('last').textContent='You have finished every level that is ready.'+(soon?` The story continues with ${soon.title}, ${soon.date}.`:'')}}
+async function load(id){flow(id);$('menu').hidden=true;$('title').classList.add('on');$('name').textContent=levels.find(l=>l.id===id).title;$('intro').textContent='';
   try{const [engine,m]=await Promise.all([import('./core/engine.js'),import(`./missions/${id}.js`)]);engine.start(m.default);b.focus()}
   catch(err){b.textContent='The game did not load. Refresh to retry.';console.error(err);const p=document.createElement('p');p.textContent='Error: '+err.message;b.after(p)}}
 $('ready').innerHTML=levels.filter(l=>l.id).map(l=>`<article class="level"><img src="menu/${l.id}.jpg" alt="${esc(l.alt)}" width="960" height="540"><span class="date">${l.date}</span><h3>${esc(l.title)}</h3><p>${esc(l.text)}</p><button data-play="${l.id}" aria-label="Play ${esc(l.title)}">Play</button></article>`).join('');
