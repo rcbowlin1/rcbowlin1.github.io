@@ -6,6 +6,12 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy("src/ryan-bowlin-mcp.py");
   eleventyConfig.addPassthroughCopy("src/personal-site-template.zip");
 
+  // The Ledger (browser game): ship the folder byte for byte. The ignore keeps
+  // Eleventy from treating the game's own .html/.md files as site templates.
+  // To add missions, replace src/work/the-ledger/play/ and nothing else.
+  eleventyConfig.ignores.add("src/work/the-ledger/play/**");
+  eleventyConfig.addPassthroughCopy("src/work/the-ledger/play", { dot: true });
+
   // Human-readable dates for posts (e.g., "September 22, 2026").
   eleventyConfig.addFilter("readableDate", (value) => {
     return new Date(value).toLocaleDateString("en-US", {
