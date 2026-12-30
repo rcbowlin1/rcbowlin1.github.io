@@ -12,6 +12,10 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.ignores.add("src/work/the-ledger/play/**");
   eleventyConfig.addPassthroughCopy("src/work/the-ledger/play", { dot: true });
 
+  // Sail the Bay (browser game): same rule, served byte for byte.
+  eleventyConfig.ignores.add("src/work/sail-the-bay/**");
+  eleventyConfig.addPassthroughCopy("src/work/sail-the-bay", { dot: true });
+
   // Human-readable dates for posts (e.g., "September 22, 2026").
   eleventyConfig.addFilter("readableDate", (value) => {
     return new Date(value).toLocaleDateString("en-US", {
