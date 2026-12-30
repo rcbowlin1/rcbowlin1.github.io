@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sail the Bay</title>
+<meta name="description" content="A 3D sailing game set on today's San Francisco Bay. Steer a 34-foot sailboat past the Golden Gate Bridge, Alcatraz and the skyline, with real coastline, depths and buildings, plus wind and tides. Has a sailing lesson, a timed race around buoys, a chart and 14 landmarks to find. Built with Three.js.">
+<meta property="og:title" content="Sail the Bay">
+<meta property="og:description" content="A 3D sailing game on today's San Francisco Bay.">
+<meta property="og:image" content="https://ryancbowlin.com/work/sail-the-bay/cover.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;500;600;700&display=swap">
+<style>
+:root{--deep:#08202e;--glass:rgba(8,32,46,.78);--orange:#e2502c;--foam:#f4f1e8;--gold:#ffc24a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:#8fb4cc;color:var(--foam);font:500 17px/1.4 "Saira Semi Condensed","Arial Narrow",sans-serif;color-scheme:dark;user-select:none;-webkit-user-select:none}
+canvas{display:block}body>canvas{position:fixed;inset:0;touch-action:none;cursor:grab}body>canvas:active{cursor:grabbing}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hud{position:fixed;pointer-events:none}body:not([data-state=sail]) .hud{display:none!important}.bare .hud:not(#sayw){opacity:0}
+#goal{left:20px;top:20px;width:min(330px,calc(100vw - 190px));background:var(--glass);border-radius:10px;padding:12px 16px 13px;overflow:hidden}
+#goalT{font-weight:700;font-size:20px;line-height:1.2}#goalB{font-size:16px;margin-top:4px;opacity:.88}#goalF{font-size:18px;font-weight:600;color:var(--gold);margin-top:6px;font-variant-numeric:tabular-nums;white-space:pre-wrap}#prog{position:absolute;left:0;bottom:0;height:5px;width:0;background:var(--gold)}
+#right{right:20px;top:20px;display:grid;justify-items:center;gap:8px}#mini{width:150px;height:150px;border-radius:50%;box-shadow:0 0 0 4px var(--glass);cursor:pointer;pointer-events:auto}
+#keys{display:flex;gap:6px;pointer-events:auto}#keys button{background:var(--glass);border-radius:8px;padding:0 12px;font-size:15px}#keys button:hover{background:var(--deep)}
+#inst{width:max-content;max-width:calc(100vw - 16px);left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:var(--glass);border-radius:90px 16px 16px 90px;padding:0 26px 0 0}
+#dial{flex:none;width:122px;height:122px;margin:-14px 0 -14px -6px}#s{line-height:1;flex:none}#spd{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;display:inline-block;min-width:1.75em;text-align:right}#s small{font-size:18px;margin-left:5px}#trim{font-size:15px;font-weight:600;color:#9fe0b8;margin-top:2px;width:150px}#trim.bad,.bad{color:#ff9a72!important}
+dl{display:grid;grid-template-columns:repeat(5,auto);gap:0 18px;margin:0}dl div{display:flex;flex-direction:column-reverse}dt{font-size:14px;opacity:.75;white-space:nowrap}dd{margin:0;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#sayw{left:0;right:0;top:29%;text-align:center;padding:0 16px}#say{display:inline-block;background:var(--deep);font-size:21px;font-weight:600;padding:9px 20px;border-radius:8px;opacity:0;transition:opacity .25s}#say.on{opacity:1}
+#post{left:20px;bottom:290px;width:min(330px,calc(100vw - 40px));background:var(--foam);color:#12303f;border-radius:10px;padding:14px 18px;transform:translateX(-120%);opacity:0;transition:.45s}#post.on{transform:none;opacity:1}#postN{font-size:25px;font-weight:700;line-height:1.1;color:#b93a1c}#postT{margin:6px 0 8px}#postC{font-weight:600;font-size:15px;opacity:.75}
+#help{left:14px;bottom:14px;width:206px;background:var(--glass);border-radius:10px;pointer-events:auto;font-size:15px;line-height:1.3}#help summary{padding:7px 14px;font-weight:700;font-size:16px;cursor:pointer}#help div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;padding:0 14px 11px}#help b{color:var(--gold);font-weight:600}
+#ff{left:50%;top:13%;transform:translateX(-50%);font-weight:700;font-size:19px;color:var(--gold);text-shadow:0 1px 4px #000}
+#menu{position:fixed;inset:0;display:none;overflow:auto;background:linear-gradient(90deg,rgba(6,26,38,.90),rgba(6,26,38,.62) 46%,rgba(6,26,38,0) 78%);padding:clamp(20px,5vh,56px) clamp(20px,5vw,72px)}#menu.on{display:block}
+#menu>div{max-width:520px}h1{font-size:clamp(46px,7vw,76px);line-height:.95;margin:0 0 12px;font-weight:700;letter-spacing:-.01em}#menu p{margin:0 0 20px;font-size:19px;max-width:44ch}
+#go{display:grid;gap:9px}#go button{display:grid;text-align:left;background:rgba(244,241,232,.12);border-radius:10px;padding:10px 18px}#go b{font-size:22px;font-weight:700;line-height:1.25}#go span{font-size:16px;opacity:.85}#go button:hover{background:rgba(244,241,232,.22)}#go .main,#resume{background:var(--orange)}#go .main:hover{background:#f0623c}
+.set{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px}.set>span{width:56px;opacity:.8}.set button{border-radius:8px;padding:0 14px;background:rgba(244,241,232,.12);font-size:16px}.set button[aria-pressed=true]{background:var(--foam);color:#0b2a3a;font-weight:700}
+#how{margin-top:20px;display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:16px}#how b{color:var(--gold);font-weight:600}#logn{margin-top:16px;font-weight:600}
+#cred{margin-top:14px;font-size:13px;opacity:.75;max-width:60ch}#cred a{color:inherit}
+#chart{position:fixed;inset:0;display:none;background:rgba(6,26,38,.86);padding:14px;place-content:center;justify-items:center;gap:8px}#chart.on{display:grid}#big{width:min(94vw,calc((100vh - 110px)*1.145));height:auto;border-radius:8px;cursor:crosshair}#chart>div{display:flex;gap:16px;align-items:center;justify-content:space-between;width:min(94vw,calc((100vh - 110px)*1.145))}#chartNote{font-size:16px}#closeChart{background:var(--orange);border-radius:8px;padding:0 18px;font-weight:700;flex:none}
+#load{position:fixed;inset:0;background:#0b2a3a;display:grid;place-content:center;justify-items:center;gap:16px;transition:opacity .5s}body:not([data-state=load]) #load{opacity:0;pointer-events:none}#load b{font-size:44px;font-weight:700}#load i{display:block;width:240px;height:5px;background:rgba(255,255,255,.18);border-radius:3px;overflow:hidden}#bar{display:block;height:100%;width:3%;background:var(--orange);transition:width .3s}
+#err{position:fixed;left:16px;right:16px;bottom:16px;background:#7a1f12;padding:12px 16px;border-radius:8px;user-select:text;-webkit-user-select:text;z-index:9}
+.pad{display:none;bottom:18px;gap:8px;pointer-events:auto}.pad button{width:66px;height:66px;border-radius:50%;background:var(--glass);font-weight:700;font-size:16px;touch-action:none}.pad button.on{background:var(--orange)}#padL{left:14px}#padR{right:14px}
+@media(pointer:fine) and (max-width:1240px){#inst{left:auto;right:14px;transform:none}}
+@media(pointer:coarse){#help{display:none!important}.pad{display:flex}#inst{bottom:96px}#post{bottom:250px}#how .k{display:none}}
+@media(pointer:coarse) and (min-width:761px){#tk{position:absolute;right:0;bottom:76px}}
+@media(max-width:760px){.pad{gap:6px}.pad button{width:54px;height:58px;font-size:14px;padding:0}#padL{left:10px}#padR{right:10px}dl{grid-template-columns:auto auto}dl .x{display:none}#dial{width:108px;height:108px}#spd{font-size:40px}#inst{gap:10px;padding-right:18px}#trim{font-size:14px;width:112px}dd{font-size:17px}#mini{width:104px;height:104px}#goalB{display:none}#goal{left:12px;top:12px;width:calc(100vw - 150px)}#right{right:12px;top:12px}#keys{flex-direction:column}#sayw{top:40%}#menu{background:rgba(6,26,38,.74)}}
+@media(max-height:500px){dl .x{display:none}#inst{bottom:12px}#dial{width:96px;height:96px}#spd{font-size:34px}#goalB{font-size:14px;line-height:1.25}#goalT{font-size:17px}#mini{width:96px;height:96px}#sayw{top:46%}#say{font-size:17px}#post{bottom:100px}}
+@media(prefers-reduced-motion:reduce){#post,#say{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+</head>
+<body data-state="load">
+<div id="load"><b>Sail the Bay</b><i><span id="bar"></span></i>Charting the coastline</div>
+<div id="ui" hidden>
+ <div class="hud" id="goal"><div id="goalT"></div><div id="goalB"></div><div id="goalF"></div><div id="prog"></div></div>
+ <div class="hud" id="right"><canvas id="mini" aria-label="Open the chart"></canvas><div id="keys"><button data-key="KeyM">Chart</button><button data-key="KeyC">View</button><button data-key="KeyP">Menu</button></div></div>
+ <div class="hud" id="inst"><canvas id="dial" aria-label="Wind dial"></canvas><div id="s"><span id="spd">0.0</span><small>knots</small><div id="trim"></div></div><dl><div><dt>Wind</dt><dd id="wind"></dd></div><div><dt>Wind angle</dt><dd id="ang"></dd></div><div class="x"><dt>Lean</dt><dd id="lean"></dd></div><div class="x"><dt>Depth</dt><dd id="dep"></dd></div><div class="x"><dt>Tide, knots</dt><dd id="tide"></dd></div></dl></div>
+ <div class="hud" id="sayw"><span id="say" role="status"></span></div><div class="hud" id="ff" hidden>3x speed</div>
+ <div class="hud" id="post"><div id="postN"></div><div id="postT"></div><div id="postC"></div></div>
+ <details class="hud" id="help"><summary>Controls</summary><div><b>A D</b><span>Steer</span><b>Space</b><span>Tack upwind</span><b>W S</b><span>Sail in, sail out</span><b>T</b><span>Crew trims, or you</span><b>R</b><span>Smaller sails</span><b>Shift</b><span>3x speed</span><b>M C</b><span>Chart, camera</span><b>X</b><span>Tow off a shoal</span><b>Esc</b><span>Menu</span></div></details>
+ <div class="hud pad" id="padL"><button data-hold="rud:-1">Left</button><button data-hold="rud:1">Right</button></div>
+ <div class="hud pad" id="padR"><button id="tk" data-key="Space">Tack</button><button data-hold="ff:1">Fast</button><button data-hold="sheet:-1">In</button><button data-hold="sheet:1">Out</button></div>
+ <div id="menu"><div>
+  <h1>Sail the Bay</h1>
+  <p>Today's San Francisco Bay, built from real maps. You have a 34-foot sailboat, a sea breeze and a tide.</p>
+  <div id="go"><button id="resume" hidden><b>Keep sailing</b></button><button class="main" data-go="free"><b>Free sail</b><span>Go anywhere and find 14 landmarks</span></button><button data-go="learn"><b>Learn to sail</b><span>Five short steps, from steering to a gybe</span></button><button data-go="race"><b>Race the cityfront</b><span>Three marks and a finish, about 10 minutes</span></button></div>
+  <div class="set"><span>Wind</span><button data-wind="8">Light, 8 kn</button><button data-wind="16">Afternoon, 16 kn</button><button data-wind="24">Full blast, 24 kn</button></div>
+  <div class="set"><span>Time</span><button data-time="day">Day</button><button data-time="sunset">Sunset</button><button data-time="night">Night</button></div>
+  <div id="how"><b class="k">A, D</b><span class="k">Steer left and right</span><b class="k">Space</b><span class="k">Tack: turn through the wind to zigzag upwind</span><b class="k">W, S</b><span class="k">Pull the sail in, let it out</span><b class="k">T</b><span class="k">Hand the sails to the crew, or take them back</span><b class="k">Drag, wheel</b><span class="k">Look around, zoom</span><b class="k">Shift</b><span class="k">Hold for 3x speed</span><b class="k">M, C, R</b><span class="k">Chart, camera, reef (smaller sails for strong wind)</span><b class="k">O, N, X, H, K</b><span class="k">Time of day, sound, tow, hide the display, controls box</span></div>
+  <div id="logn"></div>
+  <div id="cred">Distances are 2.5 times shorter than life. Winds and tides are simplified, so do not navigate with this. Terrain: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles on AWS</a>. Color: contains modified Copernicus Sentinel data 2025. Buildings and piers: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org/">Overture Maps Foundation</a>.</div>
+ </div></div>
+ <div id="chart"><div><span id="chartNote">Click open water to move there. Click a landmark to aim for it. Blue arrows are wind, orange arrows are tide.</span><button id="closeChart">Close</button></div><canvas id="big"></canvas></div>
+</div>
+<div id="err" hidden></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
